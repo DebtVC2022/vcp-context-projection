@@ -1,0 +1,93 @@
+---
+source: "test/integration.test.ts"
+core_kind: "code_project_core"
+file_type: "ts"
+generated: "2026-08-22T10:22:19"
+tags:
+  - core-file
+  - code-project-core
+  - ts
+---
+<!-- CORE_FILE_NOTE_V1 -->
+# integration.test.ts
+
+- Source file: [[test/integration.test.ts|integration.test.ts]]
+- Folder index: [[test/资料索引|资料索引]]
+- Core kind: `code_project_core`
+- Size: 4.59 KB
+- Modified: 2026-08-22T10:04:45
+
+## Summary
+- TS sample: 164 lines, 4702 chars.
+- Opening: import assert from "node:assert/strict";
+- Keywords: const, component, assert, directive, conflict, overrides, first, tokenCount, equal, countTokens
+
+## Related files
+- [[test/integration.test.ts.core|integration.test.ts.core.md]] - same folder
+- [[test/operators.test.ts.core|operators.test.ts]] - same folder
+- [[test/certification.test.ts.core|certification.test.ts]] - same folder
+- [[test/projection.test.ts.core|projection.test.ts]] - same folder
+- [[test/operators.test.ts.core|operators.test.ts.core.md]] - same folder
+- [[test/certification.test.ts.core|certification.test.ts.core.md]] - same folder
+- [[test/projection.test.ts.core|projection.test.ts.core.md]] - same folder
+- [[test/adapters.test.ts.core|adapters.test.ts]] - same folder
+
+## Graph tags
+- #core-file/code-project-core
+- #file-type/ts
+
+## Content preview
+```text
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  MemoryArtifactStore,
+  ProjectionTransaction,
+  canonicalDigest,
+  canonicalJson,
+  exactDedupe,
+  identityChoice,
+  offloadArtifact,
+  verifyProjectionBindings,
+  type ContextUnit,
+  type ProjectionComponent,
+} from "../src/index.js";
+
+function countTokens(text: string): number {
+  return Math.ceil(text.length / 4);
+}
+
+function unit(
+  unitId: string,
+  overrides: Partial<ContextUnit> = {},
+): ContextUnit {
+  return {
+    unitId,
+    kind: overrides.kind ?? "evidence",
+    authority: overrides.authority ?? "evidence",
+    trust: overrides.trust ?? "trusted",
+    provenance: overrides.provenance ?? [
+      { sourceId: "source-" + unitId, digest: canonicalDigest(unitId) },
+    ],
+    payload: overrides.payload ?? { text: unitId },
+    zone: overrides.zone ?? "working",
+    ...(overrides.originalText === undefined
+      ? {}
+      : { originalText: overrides.originalText }),
+  };
+}
+
+function component(
+  componentId: string,
+  units: ContextUnit[],
+  choices: ProjectionComponent["choices"],
+): ProjectionComponent {
+  return {
+    componentId,
+    unitIds: units.map((item) => item.unitId).sort(),
+    ch
+```
+
+## Processing notes
+- encoding=utf-8-sig

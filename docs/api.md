@@ -1,0 +1,118 @@
+# VCP v0.1 API 与可信边界
+
+VCP 是进程内 SDK。它生成上下文和证据对象，但不调用模型、不发起检索、不执行工具、不发送遥测。
+
+## 最小流水线
+
+1. 宿主把消息、指令、事实、冲突和证据切分成 `ContextUnit`。
+2. `mergeAtomicGroups` 将重叠的 `AtomicGroup` 归并为不可分割分量。
+3. 宿主或受控算子为每个 `ProjectionComponent` 提供 RAW 基线与压缩候选。
+4. `solveProjection` 在逐次提供的 `TokenBudget` 下确定性选择完整组合。
+5. `ProjectionTransaction.run` 编译并验证强制保存义务。
+6. 只有所有义务通过，事务才同时返回 `ContextEnvelope`、`CompactionManifest` 和 `ProjectionSafetyCase`。
+7. 宿主在真正调用模型前创建 `DispatchReceipt`，在接收内容后创建 `ResponseReceipt`，在副作用前创建 `ActionPermit`。
+
+## 关键类型
+
+### ContextUnit 与 AtomicGroup
+
+`ContextUnit` 是最小可投影单元。它带有稳定 ID、权威性、信任等级、来源、双区域位置和可选指令生命周期。用户自然语言指令应设置：
+
+```ts
+{
+  kind: "directive",
+  authority: "user",
+  originalText: "原始文本",
+  zone: "stable"
+}
+```
+
+安全内核要求活动用户指令的 `originalText` 精确保留。`AtomicGroup` 可以重叠；求解前必须用 `mergeAtomicGroups` 归并为传递闭包。
+
+带 `acceptanceCriteria` 的任务会生成 `ACCEPTANCE_COVERAGE` 义务。只有 `validator: "host"` 且每条 criterion 都带来源的通过证据才能满足它；模型自检不能提升证据等级。
+
+### 风险等级与算子
+
+风险从安全到高表达依次为 `RAW`、`R0`、`R1`、`R2`、`R3`：
+
+| 等级 | v0.1 内置能力 | 主要证明 |
+|---|---|---|
+| RAW | `identityChoice` | 内容恒等 |
+| R0 | `exactDedupe` | 结构和精确等价 |
+| R1 | `offloadArtifact` | Artifact 字节恢复与完整性 |
+| R2 | `extractSpan` | UTF-8 来源跨度 |
+| R3 | 无内置实现 | 仅允许宿主扩展，生成内容保持非权威 |
+
+无证明的自定义算子不能自行宣称更低风险。最终 `attestation.outputDigest` 必须匹配确定性规范编码后的输出。
+
+### ArtifactStore
+
+`MemoryArtifactStore` 用于测试和进程内场景；`LocalCasArtifactStore` 用于本地内容寻址持久化。两者都使用：
+
+- HMAC-SHA-256 生成部署键控 `artifactId`，降低跨部署内容关联风险。
+- 普通 SHA-256 生成 `storageDigest`，验证密文或存储字节完整性。
+- `stat` 在投影和状态提交前验证可恢复性。
+- `listGcCandidates` 只生成候选；SDK 不自动删除任何 Artifact。
+
+协议顺序是 Artifact 先落盘，包含该引用的状态 CAS 后提交。
+
+### ProjectionTransaction
+
+`ProjectionTransaction.run(input)` 的宿主输入必须冻结：事务 ID、快照哈希、PolicyPack 哈希、完整组合哈希、候选集、预算、算子版本和已知关键扩展。
+
+返回联合类型：
+
+```ts
+type ProjectionResult =
+  | { status: "committed"; envelope; manifest; safetyCase }
+  | { status: "rejected"; code; reason; safetyCase };
+```
+
+失败结果不暴露部分 Envelope 或 Manifest。`verifyProjectionBindings` 可重新计算三份产物的绑定摘要。为避免循环摘要，协议对 Envelope 的两个交叉摘要字段和 Manifest 的 SafetyCase 摘要字段使用空字符串形成规范化绑定视图；最终对象仍携带完整交叉引用。
+
+### StateStore 与多 Agent
+
+`StateCoordinator` 让同一进程内多个 Agent 共享权威事实快照，各自仍可构造不同任务视图。旧版本写入只在以下情形自动接受：
+
+- 目标键从写入者基线到当前版本未变化；或
+- 当前值已等于提议值，可证明为语义幂等。
+
+其他重叠写入返回 `conflict`，不会静默覆盖。可用实现为 `MemoryStateStore` 和 `SqliteStateStore`。
+
+### PolicyPack
+
+`PolicyPack` 只包含规范 JSON 数据。`validatePolicyPack` 允许策略收窄风险等级、算子和预算，但下列安全字段必须保持 `true`：指令原文、来源可达、冲突可见、Artifact 恢复、信任不升级。
+
+`signPolicyPack` 和 `verifyPolicySignatures` 使用 Ed25519，并由宿主指定可信根集合和所需签名阈值。未知关键扩展失败关闭。
+
+### RetrievalAdapter 与模型角色
+
+`RetrievalAdapter` 和 `ModelDispatchAdapter` 都是宿主接口；SDK 不带实现。`ingestRetrievalCandidates` 将检索证据降为 `untrusted` 工作区单元。`authority: "inference"` 的候选只进入 `inferenceHints`，不能成为主 Agent 上下文事实。
+
+`ModelCapabilityProfile.role` 必须显式绑定 `candidate_generator`、`planner`、`validator` 或 `main_agent`。认证只覆盖哈希完全匹配的运行组合。
+
+### 调度、响应与副作用回执
+
+- `createDispatchReceipt` 绑定最终请求正文、模型能力档案和三份投影产物。
+- `createResponseReceipt` 按分段保存内容摘要；开放流中的完整分段可以行动，部分分段永不可行动。
+- `createActionPermit` 检查 Agent 能力、工具声明、作用域、幂等键和外部资源版本。
+- `assertParallelPermits` 要求同一并行组、有效作用域证明和互不重叠的可执行作用域。
+- `retryDisposition` 对 `uncertain` 只返回 `reconciliation_required`。
+
+这些函数只生成和验证数据，不执行外部副作用。
+
+## 认证与度量
+
+`combinationHash` 绑定 SDK、宿主、PolicyPack、算子、模型角色档案和适配器版本。任何一项变化都会失去原组合认证覆盖。
+
+`evaluateQuality` 使用配对成功差异和保守 Hoeffding 下界。关键义务违规或确定性重放漂移直接拒绝；证据不足返回 `inconclusive`，绝不升级为 certified。
+
+`netTokenSavings` 把结果上下文、压缩执行、检索、恢复和验证 token 全部计入成本。`evaluateEfficiency` 独立计算原始中位净节省；对外发布效率等级必须使用 `publishEfficiencyLevel`，质量未认证时它只返回 `withheld`。
+
+## 审计边界
+
+`HashChainAuditStore` 可使用内存或本地 JSONL backing。审计链能在给定可信 `AuditCheckpoint` 时检测记录改写、删除和重排。它不防御恶意宿主、已攻陷进程、被替换的可信检查点或操作系统级篡改。
+
+## JSON Schema 与扩展
+
+公开协议的 JSON Schema 位于 [`../schemas/vcp-protocol.schema.json`](../schemas/vcp-protocol.schema.json)。普通扩展可以被未知实现保留；出现在 `criticalExtensions` 的未知扩展必须失败关闭。

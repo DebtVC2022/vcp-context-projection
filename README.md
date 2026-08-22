@@ -1,69 +1,126 @@
----
-title: "VCP Agent 上下文压缩 SDK"
-version: "v1.0"
-status: "approved-design"
-updated: "2026-08-22"
-doc_role: "project-entry"
-doc_authority: "preferred"
-doc_confidentiality: "confidential-before-patent-decision"
-tags:
-  - topic/vcp
-  - product/context-projection
-  - agent/context-compression
----
+# VCP Context Projection SDK
 
-# VCP Agent 上下文压缩 SDK
+[![CI](https://github.com/DebtVC2022/vcp-context-projection/actions/workflows/ci.yml/badge.svg)](https://github.com/DebtVC2022/vcp-context-projection/actions/workflows/ci.yml)
 
-VCP（Verifiable Context Projection）是一个面向编程 Agent 的进程内 TypeScript/Node SDK 方案。它不删除宿主保存的原始历史，而是在明确的 TokenBudget 下生成可恢复、可验证、可重放的 ContextEnvelope。
+VCP（Verifiable Context Projection）是一个面向编程 Agent 的进程内 TypeScript/Node SDK。它把“上下文压缩”处理成可验证、可恢复、可重放的非破坏式投影事务，而不是删除或覆盖宿主保存的原始历史。
 
-本项目的第一优先级不是压缩率，而是质量硬约束：无法证明安全时，系统必须逐级降低压缩强度、保留原文，或返回 SafeCompactionUnavailable。
+> 许可提醒：本项目是 source-available，不是 OSI 定义的开源软件。默认许可仅允许 PolyForm Noncommercial 1.0.0 覆盖的用途；商业评估、生产使用或商业分发需要另行取得书面授权。
 
-## 当前状态
+## v0.1.0 提供什么
 
-- 需求成熟度：L5，可进入研发拆解与原型验证。
-- 架构状态：v1 已由项目发起人于 2026-08-22 批准落盘。
-- 实现状态：v0.1.0 开发中；代码完成后以测试和发布回执为准。
-- 专利状态：仅形成候选发明点，尚未完成代理人检索、权利要求设计或 FTO。
-- 公开状态：项目发起人已于 2026-08-22 批准先开发并公开 GitHub，接受其可能影响未来专利权的风险。
+- 确定性 JSON 规范编码、SHA-256 摘要和部署键控 Artifact ID。
+- 独立 `ArtifactStore`，包括内存实现和本地内容寻址存储。
+- RAW、R0 精确去重、R1 可恢复 Artifact 引用、R2 来源跨度提取。
+- 约束优先的确定性预算求解器，无法安全满足预算时失败关闭。
+- 原子输出 `ContextEnvelope`、`CompactionManifest` 和 `ProjectionSafetyCase`。
+- 同进程共享事实的 MVCC `StateStore`，包括内存和 SQLite 实现。
+- 声明式、不可弱化安全内核的多信任根 Ed25519 `PolicyPack`。
+- 本地哈希链审计、完整组合认证、质量与净 token 效率分离评测。
+- 投影、模型调度、完整响应分段和副作用许可之间的可验证回执链。
+- 宿主注入的模型与检索适配器接口；SDK 不内置网络客户端。
 
-## 核心命题
+## 不提供什么
 
-VCP 将上下文压缩建模为一次证明约束下的非破坏式投影事务：
+- 不删除原始历史，不自动删除 Artifact。
+- 不内置模型调用、向量数据库、HTTP 客户端或遥测上报。
+- 不把生成式摘要当作权威事实；v0.1.0 不含内置 R3 生成算子。
+- 不替宿主执行工具、副作用或跨进程协调。
+- 不承诺任何场景都能达到 30% 净节省；这是通过质量门后才评估的商业假设。
+- 不构成专利可实施性、FTO、合规或其他法律意见。
 
-1. 从原始消息、事实状态、任务验收条件、权限与工具作用域生成 PreservationObligation。
-2. 压缩算子声明风险级别和可验证的证明义务。
-3. 确定性求解器只选择满足预算且义务闭包可验证的组合。
-4. 验证失败只能沿 R3 → R2 → R1 → R0 → RAW 单向降级。
-5. 只有全部强制义务通过后，才原子提交 ContextEnvelope、CompactionManifest 与 ProjectionSafetyCase。
+## 环境与安装
 
-## 推荐阅读顺序
+要求 Node.js 24 或更高版本。
 
-1. [[00-决策基线-v0|决策基线]]
-2. [[01-产品需求规格|产品需求规格]]
-3. [[02-系统架构|系统架构]]
-4. [[03-协议与数据模型|协议与数据模型]]
-5. [[04-投影安全案例与算子|投影安全案例与算子]]
-6. [[05-多Agent状态与副作用边界|多 Agent 状态与副作用边界]]
-7. [[06-认证与评测|认证与评测]]
-8. [[07-创新性与在先技术对照|创新性与在先技术对照]]
-9. [[08-知识产权与许可策略|知识产权与许可策略]]
-10. [[09-MVP范围与实施计划|MVP 范围与实施计划]]
-11. [[10-验收标准与测试矩阵|验收标准与测试矩阵]]
-12. [[11-风险登记与开放问题|风险登记与开放问题]]
-13. [[12-术语表|术语表]]
-14. [[13-参考资料与检索日志|参考资料与检索日志]]
-15. [[14-文档评审记录|文档评审记录]]
+```bash
+npm install github:DebtVC2022/vcp-context-projection#v0.1.0
+```
 
-## 文档权威性
+仓库开发：
 
-- 用户自然语言指令和批准记录是产品意图的权威来源。
-- 本目录的架构与需求文档是当前设计基线，但不是法律意见。
-- [[07-创新性与在先技术对照]] 中的结论属于工程检索判断，不得宣传为“已确认可专利”或“已确认不侵权”。
-- 若文档之间冲突，以安全内核不可弱化、用户原文不改写、事实必须有出处、质量不可回退四条原则优先。
+```bash
+npm ci
+npm test
+npm run example
+```
 
-## 项目入口
+## 最小使用方式
 
-- 文件导航：[[资料索引]]
-- 验收基线：[[10-验收标准与测试矩阵]]
-- 研发交接：[[09-MVP范围与实施计划]]
-- 未决风险：[[11-风险登记与开放问题]]
+```ts
+import {
+  MemoryArtifactStore,
+  ProjectionTransaction,
+  canonicalDigest,
+  identityChoice,
+  offloadArtifact,
+} from "vcp-context-projection";
+
+const countTokens = (text: string) => Math.ceil(text.length / 4);
+const artifactStore = new MemoryArtifactStore(
+  new TextEncoder().encode("deployment-local-secret"),
+);
+
+// 构造 ContextUnit、RAW 候选与可验证压缩候选后：
+const result = await new ProjectionTransaction().run({
+  transactionId: "tx-1",
+  snapshotHash: canonicalDigest("snapshot"),
+  policyHash: canonicalDigest("policy"),
+  combinationHash: canonicalDigest("deployment-combination"),
+  units,
+  components,
+  atomicGroups: [],
+  dependencies: [],
+  tokenBudget: { hard: 8_000 },
+  inputTokens: 12_000,
+  executionTokens: 0,
+  artifactStore,
+  knownCriticalExtensions: [],
+});
+
+if (result.status === "rejected") {
+  throw new Error(`${result.code}: ${result.reason}`);
+}
+
+console.log(result.envelope, result.manifest, result.safetyCase);
+```
+
+完整可运行代码见 [`examples/basic.ts`](./examples/basic.ts)，API 与可信边界见 [`docs/api.md`](./docs/api.md)。
+
+## 核心提交条件
+
+```mermaid
+flowchart LR
+  A["原始历史 + MVCC 事实 + TokenBudget"] --> B["ContextUnit / AtomicGroup"]
+  B --> C["冻结候选集"]
+  C --> D["确定性约束求解"]
+  D --> E["安全内核逐条验证"]
+  E -->|"全部强制义务通过"| F["Envelope + Manifest + SafetyCase"]
+  E -->|"失败"| G["同级替代或向 RAW 方向回退"]
+  G --> D
+  D -->|"不存在安全组合"| H["SafeCompactionUnavailable"]
+```
+
+用户自然语言指令必须保留精确原文；事实必须有可验证出处；未解决冲突必须继续可见；Artifact 必须先落盘并通过完整性检查；未知关键扩展失败关闭。
+
+## 文档
+
+- [API 与可信边界](./docs/api.md)
+- [冻结决策基线](./00-决策基线-v0.md)
+- [产品需求规格](./01-产品需求规格.md)
+- [系统架构](./02-系统架构.md)
+- [协议与数据模型](./03-协议与数据模型.md)
+- [投影安全案例与算子](./04-投影安全案例与算子.md)
+- [多 Agent 状态与副作用边界](./05-多Agent状态与副作用边界.md)
+- [认证与评测](./06-认证与评测.md)
+- [验收标准与测试矩阵](./10-验收标准与测试矩阵.md)
+- [风险登记与开放问题](./11-风险登记与开放问题.md)
+- [JSON Schema](./schemas/vcp-protocol.schema.json)
+
+## 安全、贡献与许可
+
+- 安全报告方式见 [SECURITY.md](./SECURITY.md)。
+- 贡献前请阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)；代码贡献合并前必须完成项目维护者提供的 CLA。
+- 默认许可为 [PolyForm Noncommercial License 1.0.0](./LICENSE)。
+- 商业评估和商业授权边界见 [COMMERCIAL-LICENSE.md](./COMMERCIAL-LICENSE.md)。
+
+Copyright and licensing are controlled by the repository owner and the terms shipped with each release.
