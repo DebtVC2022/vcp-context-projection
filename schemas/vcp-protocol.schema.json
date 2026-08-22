@@ -1,0 +1,427 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/DebtVC2022/vcp-context-projection/schemas/vcp-protocol.schema.json",
+  "title": "VCP Context Projection Protocol 1.0",
+  "oneOf": [
+    { "$ref": "#/$defs/ContextEnvelope" },
+    { "$ref": "#/$defs/CompactionManifest" },
+    { "$ref": "#/$defs/ProjectionSafetyCase" }
+  ],
+  "$defs": {
+    "Sha256Digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "JsonValue": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "boolean" },
+        { "type": "number" },
+        { "type": "string" },
+        {
+          "type": "array",
+          "items": { "$ref": "#/$defs/JsonValue" }
+        },
+        {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/JsonValue" }
+        }
+      ]
+    },
+    "RiskLevel": {
+      "enum": ["RAW", "R0", "R1", "R2", "R3"]
+    },
+    "SourceRef": {
+      "type": "object",
+      "required": ["sourceId", "digest"],
+      "properties": {
+        "sourceId": { "type": "string", "minLength": 1 },
+        "digest": { "$ref": "#/$defs/Sha256Digest" },
+        "byteStart": { "type": "integer", "minimum": 0 },
+        "byteEnd": { "type": "integer", "minimum": 0 },
+        "applicability": { "$ref": "#/$defs/JsonValue" }
+      },
+      "additionalProperties": false
+    },
+    "ContextUnit": {
+      "type": "object",
+      "required": [
+        "unitId",
+        "kind",
+        "authority",
+        "trust",
+        "provenance",
+        "payload",
+        "zone"
+      ],
+      "properties": {
+        "unitId": { "type": "string", "minLength": 1 },
+        "kind": {
+          "enum": [
+            "artifact_ref",
+            "conflict",
+            "directive",
+            "evidence",
+            "fact",
+            "message",
+            "receipt",
+            "summary",
+            "task"
+          ]
+        },
+        "authority": {
+          "enum": [
+            "evidence",
+            "host",
+            "inference",
+            "promoted_repo",
+            "safety",
+            "user"
+          ]
+        },
+        "trust": { "enum": ["mixed", "trusted", "untrusted"] },
+        "provenance": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SourceRef" }
+        },
+        "payload": { "$ref": "#/$defs/JsonValue" },
+        "zone": { "enum": ["stable", "working"] },
+        "lifecycle": {
+          "type": "object",
+          "required": ["state"],
+          "properties": {
+            "state": {
+              "enum": ["active", "cancelled", "satisfied", "superseded"]
+            },
+            "eventRef": { "$ref": "#/$defs/SourceRef" }
+          },
+          "additionalProperties": false
+        },
+        "originalText": { "type": "string" },
+        "criticalExtensions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "ArtifactRef": {
+      "type": "object",
+      "required": [
+        "artifactId",
+        "storageDigest",
+        "mediaType",
+        "byteLength",
+        "view",
+        "storeLocator"
+      ],
+      "properties": {
+        "artifactId": {
+          "type": "string",
+          "pattern": "^hmac-sha256:[a-f0-9]{64}$"
+        },
+        "storageDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "mediaType": { "type": "string", "minLength": 1 },
+        "byteLength": { "type": "integer", "minimum": 0 },
+        "view": { "enum": ["derived", "raw", "redacted"] },
+        "storeLocator": { "type": "string", "minLength": 1 },
+        "parentArtifactId": { "type": "string" },
+        "retentionLease": { "type": "string" },
+        "versionLease": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "TokenAccounting": {
+      "type": "object",
+      "required": [
+        "hardBudget",
+        "inputTokens",
+        "outputTokens",
+        "executionTokens"
+      ],
+      "properties": {
+        "hardBudget": { "type": "integer", "minimum": 0 },
+        "targetBudget": { "type": "integer", "minimum": 0 },
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "executionTokens": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "CompactionTransformation": {
+      "type": "object",
+      "required": [
+        "componentId",
+        "candidateId",
+        "operatorId",
+        "riskLevel",
+        "sourceUnitIds",
+        "outputUnitIds"
+      ],
+      "properties": {
+        "componentId": { "type": "string", "minLength": 1 },
+        "candidateId": { "type": "string", "minLength": 1 },
+        "operatorId": { "type": "string", "minLength": 1 },
+        "riskLevel": { "$ref": "#/$defs/RiskLevel" },
+        "sourceUnitIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "outputUnitIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "PreservationObligation": {
+      "type": "object",
+      "required": ["obligationId", "kind", "mandatory", "subjectIds"],
+      "properties": {
+        "obligationId": { "type": "string", "minLength": 1 },
+        "kind": {
+          "enum": [
+            "ACCEPTANCE_COVERAGE",
+            "ATOMIC_CLOSURE",
+            "BUDGET",
+            "CONFLICT_VISIBILITY",
+            "DEPENDENCY_CLOSURE",
+            "DETERMINISM",
+            "DIRECTIVE_LIFECYCLE",
+            "EXACT_TEXT",
+            "EXTENSION_CLOSURE",
+            "RECOVERY",
+            "SOURCE_REACHABILITY",
+            "TAINT_NON_ESCALATION"
+          ]
+        },
+        "mandatory": { "type": "boolean" },
+        "subjectIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "expected": { "$ref": "#/$defs/JsonValue" }
+      },
+      "additionalProperties": false
+    },
+    "ObligationVerdict": {
+      "type": "object",
+      "required": [
+        "obligationId",
+        "kind",
+        "status",
+        "reason",
+        "proofRefs"
+      ],
+      "properties": {
+        "obligationId": { "type": "string", "minLength": 1 },
+        "kind": {
+          "enum": [
+            "ACCEPTANCE_COVERAGE",
+            "ATOMIC_CLOSURE",
+            "BUDGET",
+            "CONFLICT_VISIBILITY",
+            "DEPENDENCY_CLOSURE",
+            "DETERMINISM",
+            "DIRECTIVE_LIFECYCLE",
+            "EXACT_TEXT",
+            "EXTENSION_CLOSURE",
+            "RECOVERY",
+            "SOURCE_REACHABILITY",
+            "TAINT_NON_ESCALATION"
+          ]
+        },
+        "status": { "enum": ["Fail", "Missing", "NotEvaluated", "Pass"] },
+        "reason": { "type": "string", "minLength": 1 },
+        "proofRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "OperatorAttestation": {
+      "type": "object",
+      "required": [
+        "operatorId",
+        "operatorVersion",
+        "inputDigest",
+        "outputDigest",
+        "riskLevel",
+        "proofRefs"
+      ],
+      "properties": {
+        "operatorId": { "type": "string", "minLength": 1 },
+        "operatorVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "inputDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "outputDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "riskLevel": { "$ref": "#/$defs/RiskLevel" },
+        "proofRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/Sha256Digest" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ContextEnvelope": {
+      "type": "object",
+      "required": [
+        "protocolVersion",
+        "transactionId",
+        "snapshotHash",
+        "policyHash",
+        "combinationHash",
+        "stable",
+        "working",
+        "unresolvedConflictIds",
+        "artifactRefs",
+        "tokenAccounting",
+        "manifestDigest",
+        "safetyCaseDigest",
+        "criticalExtensions"
+      ],
+      "properties": {
+        "protocolVersion": { "const": "1.0" },
+        "transactionId": { "type": "string", "minLength": 1 },
+        "snapshotHash": { "$ref": "#/$defs/Sha256Digest" },
+        "policyHash": { "$ref": "#/$defs/Sha256Digest" },
+        "combinationHash": { "$ref": "#/$defs/Sha256Digest" },
+        "stable": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ContextUnit" }
+        },
+        "working": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ContextUnit" }
+        },
+        "unresolvedConflictIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "artifactRefs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ArtifactRef" }
+        },
+        "tokenAccounting": { "$ref": "#/$defs/TokenAccounting" },
+        "manifestDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "safetyCaseDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "criticalExtensions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "CompactionManifest": {
+      "type": "object",
+      "required": [
+        "protocolVersion",
+        "transactionId",
+        "snapshotHash",
+        "policyHash",
+        "combinationHash",
+        "inputDigest",
+        "candidateSetDigest",
+        "transformations",
+        "selectedUnitIds",
+        "tokenAccounting",
+        "downgradeTrace",
+        "envelopeDigest",
+        "safetyCaseDigest"
+      ],
+      "properties": {
+        "protocolVersion": { "const": "1.0" },
+        "transactionId": { "type": "string", "minLength": 1 },
+        "snapshotHash": { "$ref": "#/$defs/Sha256Digest" },
+        "policyHash": { "$ref": "#/$defs/Sha256Digest" },
+        "combinationHash": { "$ref": "#/$defs/Sha256Digest" },
+        "inputDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "candidateSetDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "transformations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CompactionTransformation" }
+        },
+        "selectedUnitIds": { "type": "array", "items": { "type": "string" } },
+        "tokenAccounting": { "$ref": "#/$defs/TokenAccounting" },
+        "downgradeTrace": { "type": "array", "items": { "type": "string" } },
+        "envelopeDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "safetyCaseDigest": { "$ref": "#/$defs/Sha256Digest" }
+      },
+      "additionalProperties": false
+    },
+    "ProjectionSafetyCase": {
+      "type": "object",
+      "required": [
+        "protocolVersion",
+        "transactionId",
+        "obligations",
+        "verdicts",
+        "operatorAttestations",
+        "downgradeTrace",
+        "unresolvedConflictIds",
+        "finalVerdict",
+        "envelopeDigest",
+        "manifestDigest"
+      ],
+      "properties": {
+        "protocolVersion": { "const": "1.0" },
+        "transactionId": { "type": "string", "minLength": 1 },
+        "obligations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PreservationObligation" }
+        },
+        "verdicts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ObligationVerdict" }
+        },
+        "operatorAttestations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OperatorAttestation" }
+        },
+        "downgradeTrace": { "type": "array", "items": { "type": "string" } },
+        "unresolvedConflictIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "finalVerdict": { "enum": ["commit_allowed", "reject"] },
+        "envelopeDigest": { "type": "string" },
+        "manifestDigest": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "finalVerdict": { "const": "commit_allowed" } },
+            "required": ["finalVerdict"]
+          },
+          "then": {
+            "properties": {
+              "envelopeDigest": { "$ref": "#/$defs/Sha256Digest" },
+              "manifestDigest": { "$ref": "#/$defs/Sha256Digest" }
+            }
+          },
+          "else": {
+            "properties": {
+              "envelopeDigest": { "const": "" },
+              "manifestDigest": { "const": "" }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

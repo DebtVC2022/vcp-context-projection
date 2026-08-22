@@ -14,11 +14,14 @@
     ".": {
       "types": "./dist/src/index.d.ts",
       "import": "./dist/src/index.js"
-    }
+    },
+    "./schema": "./schemas/vcp-protocol.schema.json"
   },
   "files": [
     "dist/src",
     "dist/examples",
+    "docs/api.md",
+    "schemas/vcp-protocol.schema.json",
     "README.md",
     "LICENSE",
     "COMMERCIAL-LICENSE.md",
@@ -30,8 +33,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node scripts/run-tests.mjs",
     "format:check": "node scripts/check-format.mjs",
-    "check:networkless": "node scripts/check-networkless.mjs",
-    "example": "npm run build && node dist/examples/basic.js"
+    "check:networkless": "npm run build --silent && node scripts/check-networkless.mjs",
+    "example": "npm run build && node dist/examples/basic.js",
+    "prepare": "npm run build",
+    "prepack": "npm run build"
   },
   "keywords": [
     "agent",
@@ -51,6 +56,8 @@
   "homepage": "https://github.com/DebtVC2022/vcp-context-projection#readme",
   "devDependencies": {
     "@types/node": "24.13.3",
-    "typescript": "7.0.2"
+    "ajv": "8.20.0",
+    "typescript": "7.0.2",
+    "typescript-compiler-api": "npm:typescript@5.9.3"
   }
 }
