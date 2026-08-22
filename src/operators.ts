@@ -195,7 +195,7 @@ export async function offloadArtifact(
       BUILT_IN_OPERATOR_IDS[1],
       "R1",
       unit,
-      output,
+      [output],
       proofs,
     ),
     artifactRefs: [ref],
@@ -280,7 +280,7 @@ export function extractSpan(
       BUILT_IN_OPERATOR_IDS[2],
       "R2",
       unit,
-      output,
+      [output],
       proofs,
     ),
   };
