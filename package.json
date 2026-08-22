@@ -1,0 +1,56 @@
+{
+  "name": "vcp-context-projection",
+  "version": "0.1.0",
+  "description": "Proof-checked, non-destructive context projection for tool-using agents.",
+  "type": "module",
+  "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+  "private": false,
+  "engines": {
+    "node": ">=24"
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist/src",
+    "dist/examples",
+    "README.md",
+    "LICENSE",
+    "COMMERCIAL-LICENSE.md",
+    "SECURITY.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node scripts/clean.mjs dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node scripts/run-tests.mjs",
+    "format:check": "node scripts/check-format.mjs",
+    "check:networkless": "node scripts/check-networkless.mjs",
+    "example": "npm run build && node dist/examples/basic.js"
+  },
+  "keywords": [
+    "agent",
+    "context-compression",
+    "context-projection",
+    "llm",
+    "provenance",
+    "typescript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DebtVC2022/vcp-context-projection.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DebtVC2022/vcp-context-projection/issues"
+  },
+  "homepage": "https://github.com/DebtVC2022/vcp-context-projection#readme",
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "typescript": "7.0.2"
+  }
+}
