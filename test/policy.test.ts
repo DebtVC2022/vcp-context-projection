@@ -36,6 +36,7 @@ function unsignedPolicy(): PolicyPack {
       taintNonEscalation: true,
     },
     criticalExtensions: [],
+    criticalExtensionHandlerVersions: [],
     signatures: [],
   };
 }
@@ -148,12 +149,42 @@ test("every enabled operator requires an explicit semantic version binding", () 
 test("unknown critical policy extensions fail closed", () => {
   const policy = unsignedPolicy();
   policy.criticalExtensions = ["vendor/new-security-rule"];
+  policy.criticalExtensionHandlerVersions = [
+    "vendor/new-security-rule@1.2.3",
+  ];
 
   assert.equal(validatePolicyPack(policy, []).valid, false);
   assert.equal(
     validatePolicyPack(policy, ["vendor/new-security-rule"]).valid,
     true,
   );
+});
+
+test("critical extension capability is explicitly version-bound", () => {
+  const policy = unsignedPolicy();
+  policy.criticalExtensions = ["vendor/new-security-rule"];
+
+  const missing = validatePolicyPack(policy, ["vendor/new-security-rule"]);
+  assert.equal(missing.valid, false);
+  assert.equal(
+    missing.errors.some((error) => error.includes("no explicit handler")),
+    true,
+  );
+
+  policy.criticalExtensionHandlerVersions = [
+    "vendor/new-security-rule@not-semver",
+  ];
+  assert.equal(
+    validatePolicyPack(policy, ["vendor/new-security-rule"]).valid,
+    false,
+  );
+});
+
+test("malformed PolicyPack inputs fail closed without throwing", () => {
+  for (const input of [null, {}, { requiredSafety: {}, signatures: [] }]) {
+    assert.doesNotThrow(() => validatePolicyPack(input, []));
+    assert.equal(validatePolicyPack(input, []).valid, false);
+  }
 });
 
 test("unknown PolicyPack fields fail closed instead of being ignored", () => {

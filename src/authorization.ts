@@ -79,6 +79,15 @@ function sortedUnique<T extends string>(values: T[]): T[] {
   return [...new Set(values)].sort(compareText);
 }
 
+function sameStringSet(left: string[], right: string[]): boolean {
+  const normalizedLeft = sortedUnique(left);
+  const normalizedRight = sortedUnique(right);
+  return (
+    normalizedLeft.length === normalizedRight.length &&
+    normalizedLeft.every((value, index) => value === normalizedRight[index])
+  );
+}
+
 function cloneClaims(
   claims: ProjectionAuthorizationClaims,
 ): ProjectionAuthorizationClaims {
@@ -159,6 +168,17 @@ export function authorizeProjection(
         uncertifiedPolicyOperators.sort(compareText).join(", "),
     );
   }
+  if (
+    !sameStringSet(
+      input.policy.criticalExtensionHandlerVersions,
+      input.combination.extensionHandlerVersions,
+    )
+  ) {
+    throw new AuthorizationError(
+      "INVALID_COMBINATION",
+      "Certified extension handlers do not exactly match the signed PolicyPack.",
+    );
+  }
   const authorization = new ProjectionAuthorization(constructionToken);
   authorizationClaimsByObject.set(authorization, {
     deploymentId: input.deploymentId,
@@ -175,7 +195,7 @@ export function authorizeProjection(
       input.combination.operatorVersions,
     ),
     knownCriticalExtensions: sortedUnique(
-      input.knownCriticalExtensions,
+      input.policy.criticalExtensions,
     ),
   });
   return Object.freeze(authorization);

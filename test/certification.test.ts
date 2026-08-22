@@ -22,6 +22,7 @@ const combination = {
   adapterVersions: ["artifact:memory@1", "state:sqlite@1"],
   tokenizerVersions: ["model-a-tokenizer@2026-08"],
   toolProtocolVersions: ["host-tools@1.0.0"],
+  extensionHandlerVersions: [],
 };
 
 test("certification scope changes when any complete-combination binding drifts", () => {
@@ -35,6 +36,13 @@ test("certification scope changes when any complete-combination binding drifts",
     combinationHash({
       ...combination,
       tokenizerVersions: ["model-a-tokenizer@2026-09"],
+    }),
+    baseline,
+  );
+  assert.notEqual(
+    combinationHash({
+      ...combination,
+      extensionHandlerVersions: ["vendor/security-rule@1.0.0"],
     }),
     baseline,
   );
@@ -58,6 +66,47 @@ test("certification scope changes when any complete-combination binding drifts",
       operatorVersions: [...combination.operatorVersions].reverse(),
     }),
     baseline,
+  );
+});
+
+test("certification rejects incomplete or duplicate combination bindings", () => {
+  const requiredSets = [
+    "operatorVersions",
+    "modelProfiles",
+    "adapterVersions",
+    "tokenizerVersions",
+    "toolProtocolVersions",
+  ] as const;
+
+  for (const field of requiredSets) {
+    assert.throws(
+      () => combinationHash({ ...combination, [field]: [] }),
+      { name: "CertificationError", code: "INVALID_COMBINATION" },
+    );
+  }
+  assert.throws(
+    () =>
+      combinationHash({
+        ...combination,
+        modelProfiles: [
+          combination.modelProfiles[0]!,
+          combination.modelProfiles[0]!,
+        ],
+      }),
+    { name: "CertificationError", code: "INVALID_COMBINATION" },
+  );
+  assert.throws(
+    () => combinationHash({} as typeof combination),
+    { name: "CertificationError", code: "INVALID_COMBINATION" },
+  );
+  assert.throws(
+    () =>
+      combinationHash(
+        Object.assign({}, combination, {
+          skipTokenizerBinding: true,
+        }),
+      ),
+    { name: "CertificationError", code: "INVALID_COMBINATION" },
   );
 });
 

@@ -62,6 +62,7 @@ export function createTestAuthorization(options: {
       taintNonEscalation: true,
     },
     criticalExtensions: [],
+    criticalExtensionHandlerVersions: [],
     signatures: [],
   };
   const policy = signPolicyPack(
@@ -78,6 +79,7 @@ export function createTestAuthorization(options: {
     adapterVersions: ["artifact:memory@1", "state:memory@1"],
     tokenizerVersions: ["test-tokenizer@1"],
     toolProtocolVersions: ["test-tools@1"],
+    extensionHandlerVersions: [],
   };
   let certificate = issueCombinationCertificate({
     certificateId: "projection-test-certificate",

@@ -38,7 +38,7 @@ VCP 是进程内 SDK。它生成上下文和证据对象，但不调用模型、
 | 等级 | v0.1 内置能力 | 主要证明 |
 |---|---|---|
 | RAW | `identityChoice` | 内容恒等 |
-| R0 | `exactDedupe` | 结构和精确等价 |
+| R0 | `exactDedupe` | 内容、权限、信任、区域和完整 provenance 恒等 |
 | R1 | `offloadArtifact` | Artifact 字节恢复与完整性 |
 | R2 | `extractSpan` | UTF-8 来源跨度 |
 | R3 | 无内置实现，事务失败关闭 | 首版不接受生成式候选 |
@@ -83,7 +83,7 @@ type ProjectionResult =
 
 `PolicyPack` 只包含规范 JSON 数据。`validatePolicyPack` 允许策略收窄风险等级、算子、算子语义版本和预算，但下列安全字段必须保持 `true`：指令完整单元恒等、来源可达、冲突可见、Artifact 恢复、信任不升级。
 
-`signPolicyPack` 和 `verifyPolicySignatures` 使用 Ed25519，并由宿主指定可信根集合和所需签名阈值；阈值只按不同根 ID 计数。`authorizeProjection` 还会验证部署绑定的 `CombinationCertificate`、质量证据状态和证书多签。未知关键扩展失败关闭。
+`signPolicyPack` 和 `verifyPolicySignatures` 使用 Ed25519，并由宿主指定可信根集合和所需签名阈值；阈值只按不同根 ID 计数。关键扩展及其 `criticalExtensionHandlerVersions` 必须同时进入已签名策略，宿主声明的已知扩展集合必须与策略完全相等。`authorizeProjection` 还会验证部署绑定的 `CombinationCertificate`、质量证据状态、证书多签，并要求证书组合中的 `extensionHandlerVersions` 与策略完全相等。未知、未版本绑定或未认证的关键扩展均失败关闭。
 
 ### RetrievalAdapter 与模型角色
 
@@ -103,7 +103,7 @@ type ProjectionResult =
 
 ## 认证与度量
 
-`combinationHash` 绑定 SDK、宿主、PolicyPack、算子、模型角色档案、适配器、tokenizer 和工具协议版本。任何一项变化都会失去原组合认证覆盖。`issueCombinationCertificate` 只接受 certified 质量结果，`signCombinationCertificate`/`verifyCombinationCertificate` 将证书绑定到具体部署和不同信任根阈值。
+`combinationHash` 绑定 SDK、宿主、PolicyPack、算子、模型角色档案、适配器、tokenizer、工具协议和关键扩展处理器版本。除关键扩展处理器在没有关键扩展时允许为空外，其余绑定集合必须非空；未知 own property、访问器、Symbol、重复或畸形绑定均失败关闭，不能被哈希静默忽略。任何一项变化都会失去原组合认证覆盖。`issueCombinationCertificate` 只接受 certified 质量结果，`signCombinationCertificate`/`verifyCombinationCertificate` 将证书绑定到具体部署和不同信任根阈值。
 
 `evaluateQuality` 使用配对成功差异和保守 Hoeffding 下界。关键义务违规或确定性重放漂移直接拒绝；证据不足返回 `inconclusive`，绝不升级为 certified。
 
@@ -115,4 +115,4 @@ type ProjectionResult =
 
 ## JSON Schema 与扩展
 
-公开协议的 JSON Schema 位于 [`../schemas/vcp-protocol.schema.json`](../schemas/vcp-protocol.schema.json)。安全关键嵌套对象均声明必填字段并禁止未知字段，测试使用 Draft 2020-12 验证器执行正反向夹具。普通扩展可以被未知实现保留；出现在 `criticalExtensions` 的未知扩展必须在算子运行前失败关闭，且算子不得剥离已知关键扩展。
+公开协议的 JSON Schema 位于 [`../schemas/vcp-protocol.schema.json`](../schemas/vcp-protocol.schema.json)。安全关键嵌套对象均声明必填字段并禁止未知字段，测试使用 Draft 2020-12 验证器执行正反向夹具。提交态 SafetyCase 必须携带两个 SHA-256 绑定摘要；拒绝态没有 Envelope/Manifest，因此两个字段必须为空字符串。普通扩展可以被未知实现保留；出现在 `criticalExtensions` 的未知扩展必须在算子运行前失败关闭，且算子不得剥离已知关键扩展。

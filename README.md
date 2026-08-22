@@ -10,12 +10,12 @@ VCP（Verifiable Context Projection）是一个面向编程 Agent 的进程内 T
 
 - 确定性 JSON 规范编码、SHA-256 摘要和部署键控 Artifact ID。
 - 独立 `ArtifactStore`，包括内存实现和本地内容寻址存储。
-- RAW、R0 精确去重、R1 可恢复 Artifact 引用、R2 来源跨度提取。
+- RAW、保留完整来源身份的 R0 精确去重、R1 可恢复 Artifact 引用、R2 来源跨度提取。
 - 约束优先的确定性预算求解器，无法安全满足预算时失败关闭。
 - 原子输出 `ContextEnvelope`、`CompactionManifest` 和 `ProjectionSafetyCase`。
 - 同进程共享事实的 MVCC `StateStore`，包括内存和 SQLite 实现。
 - 声明式、不可弱化安全内核的多信任根 Ed25519 `PolicyPack`。
-- SDK 签发的 `ProjectionAuthorization`、部署绑定组合证书与算子版本认证。
+- SDK 签发的 `ProjectionAuthorization`、部署绑定组合证书，以及算子与关键扩展处理器版本认证。
 - 本地哈希链审计、质量与净 token 效率分离评测。
 - 投影、模型调度、完整响应分段和副作用许可之间的可验证回执链。
 - 宿主注入的模型与检索适配器接口；SDK 不内置网络客户端。

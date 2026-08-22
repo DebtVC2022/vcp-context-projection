@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   scanNetworkCapabilities,
   type ScannableSource,
-} from "../src/networkless.js";
+} from "../scripts/networkless-scanner.ts";
 
 test("scanner accepts local-only Node capabilities and ignores comments or strings", () => {
   const files: ScannableSource[] = [
@@ -53,6 +53,23 @@ test("scanner fails closed for aliases and computed module-loading bypasses", ()
     `globalThis["fetch"]("https://example.invalid");`,
     `import { execFile } from "node:child_process";`,
     `import { createRequire } from "node:module";`,
+    `Reflect.get(globalThis, "fetch")("https://example.invalid");`,
+    `const run = (0, eval)("fetch"); run("https://example.invalid");`,
+    `const Fn = Function("return fetch"); Fn()();`,
+    `const Fn = globalThis["Function"]; Fn("return fetch")()();`,
+    `Object.getOwnPropertyDescriptor(globalThis, "fetch")?.value();`,
+    `WebAssembly.compile(new Uint8Array());`,
+    `const g = globalThis; g.fetch("https://example.invalid");`,
+    `const g = global; g["fetch"]("https://example.invalid");`,
+    `const Fn = (() => {}).constructor; Fn("return fetch")()();`,
+    "const value = `${fetch(\"https://example.invalid\")}`;",
+    "const value = `${`${globalThis.fetch(\"https://example.invalid\")}`}`;",
+    "const value = `${Function(\"return fetch\")()}`;",
+    "const marker = /`/; const value = `${cap[\"f\" + \"etch\"]()}`;",
+    "const marker = /[`]/; const value = `${globalThis.fetch()}`;",
+    "if (true) /`/.test(\"\"); const value = `${cap[\"f\" + \"etch\"]()}`;",
+    "let n = 1; const divisor = 2; n++ / divisor; fetch();",
+    "let n = 1; const divisor = 2; n-- / divisor; globalThis.fetch();",
   ];
 
   for (const [index, content] of cases.entries()) {
@@ -62,6 +79,15 @@ test("scanner fails closed for aliases and computed module-loading bypasses", ()
     );
     assert.equal(violations.length > 0, true, content);
   }
+});
+
+test("scanner does not confuse a regex backtick with a template delimiter", () => {
+  const violations = scanNetworkCapabilities(
+    [{ path: "src/regex-only.ts", content: "const marker = /`/;" }],
+    {},
+  );
+
+  assert.deepEqual(violations, []);
 });
 
 test("scanner permits only the audited local Node module allowlist", () => {

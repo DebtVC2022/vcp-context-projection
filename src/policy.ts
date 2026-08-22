@@ -31,6 +31,7 @@ export interface PolicyPack {
   maximumHardBudget: number;
   requiredSafety: RequiredSafetyPolicy;
   criticalExtensions: string[];
+  criticalExtensionHandlerVersions: string[];
   signatures: PolicySignature[];
 }
 
@@ -59,6 +60,7 @@ const REQUIRED_SAFETY_FIELDS = [
 const RISK_LEVELS = new Set<RiskLevel>(["RAW", "R0", "R1", "R2", "R3"]);
 
 const POLICY_FIELDS = new Set([
+  "criticalExtensionHandlerVersions",
   "criticalExtensions",
   "enabledOperators",
   "enabledOperatorVersions",
@@ -90,6 +92,9 @@ export function canonicalPolicyPayload(policy: PolicyPack): string {
     maximumHardBudget: policy.maximumHardBudget,
     requiredSafety: policy.requiredSafety,
     criticalExtensions: [...policy.criticalExtensions].sort(compareText),
+    criticalExtensionHandlerVersions: [
+      ...policy.criticalExtensionHandlerVersions,
+    ].sort(compareText),
   });
 }
 
@@ -118,84 +123,149 @@ function unknownFields(
     .sort(compareText);
 }
 
-function policyShapeErrors(policy: PolicyPack): string[] {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function policyShapeErrors(policy: unknown): string[] {
+  if (!isRecord(policy)) {
+    return ["PolicyPack must be an object."];
+  }
   const errors = unknownFields(policy, POLICY_FIELDS).map(
     (field) => "Unknown PolicyPack field: " + field,
   );
-  errors.push(
-    ...unknownFields(
-      policy.requiredSafety,
-      new Set(REQUIRED_SAFETY_FIELDS),
-    ).map((field) => "Unknown requiredSafety field: " + field),
-  );
-  for (const signature of policy.signatures) {
+  for (const field of [
+    "schemaVersion",
+    "policyId",
+    "policyVersion",
+  ]) {
+    if (typeof policy[field] !== "string") {
+      errors.push(field + " must be a string.");
+    }
+  }
+  if (typeof policy.maximumHardBudget !== "number") {
+    errors.push("maximumHardBudget must be a number.");
+  }
+  for (const field of [
+    "criticalExtensionHandlerVersions",
+    "criticalExtensions",
+    "enabledOperators",
+    "enabledOperatorVersions",
+    "enabledRiskLevels",
+  ]) {
+    if (!isStringArray(policy[field])) {
+      errors.push(field + " must be an array of strings.");
+    }
+  }
+  if (!isRecord(policy.requiredSafety)) {
+    errors.push("requiredSafety must be an object.");
+  } else {
     errors.push(
-      ...unknownFields(signature, SIGNATURE_FIELDS).map(
-        (field) =>
-          "Unknown signature field for root " +
-          signature.rootId +
-          ": " +
-          field,
-      ),
+      ...unknownFields(
+        policy.requiredSafety,
+        new Set(REQUIRED_SAFETY_FIELDS),
+      ).map((field) => "Unknown requiredSafety field: " + field),
     );
+    for (const field of REQUIRED_SAFETY_FIELDS) {
+      if (typeof policy.requiredSafety[field] !== "boolean") {
+        errors.push("requiredSafety." + field + " must be boolean.");
+      }
+    }
+  }
+  if (!Array.isArray(policy.signatures)) {
+    errors.push("signatures must be an array.");
+  } else {
+    for (const [index, signature] of policy.signatures.entries()) {
+      if (!isRecord(signature)) {
+        errors.push("signature at index " + index + " must be an object.");
+        continue;
+      }
+      errors.push(
+        ...unknownFields(signature, SIGNATURE_FIELDS).map(
+          (field) =>
+            "Unknown signature field at index " + index + ": " + field,
+        ),
+      );
+      if (typeof signature.rootId !== "string") {
+        errors.push("signature rootId at index " + index + " must be a string.");
+      }
+      if (typeof signature.algorithm !== "string") {
+        errors.push("signature algorithm at index " + index + " must be a string.");
+      }
+      if (typeof signature.signature !== "string") {
+        errors.push("signature value at index " + index + " must be a string.");
+      }
+    }
   }
   return errors;
 }
 
 export function validatePolicyPack(
-  policy: PolicyPack,
-  knownCriticalExtensions: string[],
+  policy: unknown,
+  knownCriticalExtensions: unknown,
 ): PolicyValidation {
   const errors: string[] = policyShapeErrors(policy);
+  if (!isStringArray(knownCriticalExtensions)) {
+    errors.push("knownCriticalExtensions must be an array of strings.");
+  }
+  if (errors.length > 0) {
+    return { valid: false, errors: errors.sort(compareText) };
+  }
+  const checkedPolicy = policy as PolicyPack;
+  const checkedKnownExtensions = knownCriticalExtensions as string[];
   try {
-    canonicalPolicyPayload(policy);
+    canonicalPolicyPayload(checkedPolicy);
   } catch (error) {
     errors.push(
       "PolicyPack must contain canonical declarative JSON: " +
         (error instanceof Error ? error.message : "invalid value"),
     );
   }
-  if (policy.schemaVersion !== "1.0") {
+  if (checkedPolicy.schemaVersion !== "1.0") {
     errors.push("Unsupported PolicyPack schemaVersion.");
   }
-  if (policy.policyId.length === 0) {
+  if (checkedPolicy.policyId.length === 0) {
     errors.push("policyId must not be empty.");
   }
-  if (!/^\d+\.\d+\.\d+$/.test(policy.policyVersion)) {
+  if (!/^\d+\.\d+\.\d+$/.test(checkedPolicy.policyVersion)) {
     errors.push("policyVersion must be a three-part semantic version.");
   }
   if (
-    !Number.isInteger(policy.maximumHardBudget) ||
-    policy.maximumHardBudget <= 0
+    !Number.isInteger(checkedPolicy.maximumHardBudget) ||
+    checkedPolicy.maximumHardBudget <= 0
   ) {
     errors.push("maximumHardBudget must be a positive integer.");
   }
-  if (!policy.enabledRiskLevels.includes("RAW")) {
+  if (!checkedPolicy.enabledRiskLevels.includes("RAW")) {
     errors.push("enabledRiskLevels must include the non-destructive RAW baseline.");
   }
-  for (const risk of policy.enabledRiskLevels) {
+  for (const risk of checkedPolicy.enabledRiskLevels) {
     if (!RISK_LEVELS.has(risk)) {
       errors.push("Unknown risk level: " + String(risk));
     }
   }
-  for (const risk of duplicates(policy.enabledRiskLevels)) {
+  for (const risk of duplicates(checkedPolicy.enabledRiskLevels)) {
     errors.push("Duplicate enabled risk level: " + risk);
   }
-  if (policy.enabledOperators.some((operatorId) => operatorId.length === 0)) {
+  if (checkedPolicy.enabledOperators.some((operatorId) => operatorId.length === 0)) {
     errors.push("enabledOperators cannot contain an empty ID.");
   }
-  for (const operatorId of duplicates(policy.enabledOperators)) {
+  for (const operatorId of duplicates(checkedPolicy.enabledOperators)) {
     errors.push("Duplicate enabled operator: " + operatorId);
   }
   const versionBindings = new Map<string, string[]>();
-  for (const binding of policy.enabledOperatorVersions) {
+  for (const binding of checkedPolicy.enabledOperatorVersions) {
     const separator = binding.lastIndexOf("@");
     const operatorId = separator <= 0 ? "" : binding.slice(0, separator);
     const version = separator <= 0 ? "" : binding.slice(separator + 1);
     if (
       operatorId.length === 0 ||
       !/^\d+\.\d+\.\d+$/.test(version) ||
-      !policy.enabledOperators.includes(operatorId)
+      !checkedPolicy.enabledOperators.includes(operatorId)
     ) {
       errors.push("Invalid enabled operator version binding: " + binding);
       continue;
@@ -205,10 +275,10 @@ export function validatePolicyPack(
       version,
     ]);
   }
-  for (const binding of duplicates(policy.enabledOperatorVersions)) {
+  for (const binding of duplicates(checkedPolicy.enabledOperatorVersions)) {
     errors.push("Duplicate enabled operator version binding: " + binding);
   }
-  for (const operatorId of policy.enabledOperators) {
+  for (const operatorId of checkedPolicy.enabledOperators) {
     if (!versionBindings.has(operatorId)) {
       errors.push(
         "Enabled operator has no explicit version binding: " + operatorId,
@@ -216,27 +286,66 @@ export function validatePolicyPack(
     }
   }
   for (const field of REQUIRED_SAFETY_FIELDS) {
-    if (policy.requiredSafety[field] !== true) {
+    if (checkedPolicy.requiredSafety[field] !== true) {
       errors.push(
         "PolicyPack cannot weaken required safety field: " + field,
       );
     }
   }
-  const known = new Set(knownCriticalExtensions);
-  for (const extension of policy.criticalExtensions) {
+  const known = new Set(checkedKnownExtensions);
+  for (const extension of checkedPolicy.criticalExtensions) {
     if (!known.has(extension)) {
       errors.push("Unknown critical extension: " + extension);
     }
   }
-  for (const extension of duplicates(policy.criticalExtensions)) {
+  for (const extension of checkedKnownExtensions) {
+    if (!checkedPolicy.criticalExtensions.includes(extension)) {
+      errors.push("Critical extension is not bound by PolicyPack: " + extension);
+    }
+  }
+  for (const extension of duplicates(checkedKnownExtensions)) {
+    errors.push("Duplicate known critical extension: " + extension);
+  }
+  for (const extension of duplicates(checkedPolicy.criticalExtensions)) {
     errors.push("Duplicate critical extension: " + extension);
   }
+  const extensionBindings = new Map<string, string[]>();
+  for (const binding of checkedPolicy.criticalExtensionHandlerVersions) {
+    const separator = binding.lastIndexOf("@");
+    const extensionId = separator <= 0 ? "" : binding.slice(0, separator);
+    const version = separator <= 0 ? "" : binding.slice(separator + 1);
+    if (
+      extensionId.length === 0 ||
+      !/^\d+\.\d+\.\d+$/.test(version) ||
+      !checkedPolicy.criticalExtensions.includes(extensionId)
+    ) {
+      errors.push("Invalid critical extension handler binding: " + binding);
+      continue;
+    }
+    extensionBindings.set(extensionId, [
+      ...(extensionBindings.get(extensionId) ?? []),
+      version,
+    ]);
+  }
+  for (const binding of duplicates(
+    checkedPolicy.criticalExtensionHandlerVersions,
+  )) {
+    errors.push("Duplicate critical extension handler binding: " + binding);
+  }
+  for (const extension of checkedPolicy.criticalExtensions) {
+    if (!extensionBindings.has(extension)) {
+      errors.push(
+        "Critical extension has no explicit handler version binding: " +
+          extension,
+      );
+    }
+  }
   for (const rootId of duplicates(
-    policy.signatures.map((signature) => signature.rootId),
+    checkedPolicy.signatures.map((signature) => signature.rootId),
   )) {
     errors.push("Duplicate PolicyPack signature root: " + rootId);
   }
-  for (const signature of policy.signatures) {
+  for (const signature of checkedPolicy.signatures) {
     if (signature.algorithm !== "Ed25519") {
       errors.push("Unsupported signature algorithm for root: " + signature.rootId);
     }

@@ -2,7 +2,7 @@
 source: "src/artifacts.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -28,9 +28,9 @@ tags:
 - [[src/certification.ts.core|certification.ts]] - same folder
 - [[src/protocol.ts.core|protocol.ts.core.md]] - same folder
 - [[src/audit.ts.core|audit.ts.core.md]] - same folder
+- [[src/authorization.ts.core|authorization.ts.core.md]] - same folder
 - [[src/canonical.ts.core|canonical.ts.core.md]] - same folder
 - [[src/state.ts.core|state.ts.core.md]] - same folder
-- [[src/projection.ts.core|projection.ts.core.md]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core

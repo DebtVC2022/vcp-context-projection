@@ -33,7 +33,10 @@ function textUnit(
 
 test("R0 exact dedupe removes duplicate evidence but never directives", () => {
   const evidenceA = textUnit("evidence-a", "same");
-  const evidenceB = textUnit("evidence-b", "same");
+  const evidenceB = {
+    ...textUnit("evidence-b", "same"),
+    provenance: evidenceA.provenance,
+  };
   const directiveA = textUnit("directive-a", "Never upload.", "directive");
   const directiveB = textUnit("directive-b", "Never upload.", "directive");
 
@@ -48,6 +51,22 @@ test("R0 exact dedupe removes duplicate evidence but never directives", () => {
     ["directive-a", "directive-b", "evidence-a"],
   );
   assert.equal(choice.riskLevel, "R0");
+});
+
+test("R0 exact dedupe retains equal facts from distinct provenance", () => {
+  const evidenceA = textUnit("evidence-a", "same");
+  const evidenceB = textUnit("evidence-b", "same");
+
+  const choice = exactDedupe(
+    "component-1",
+    [evidenceA, evidenceB],
+    tokenCount,
+  );
+
+  assert.deepEqual(
+    choice.outputUnits.map((item) => item.unitId),
+    ["evidence-a", "evidence-b"],
+  );
 });
 
 test("R1 offload restores the original bytes through ArtifactStore", async () => {

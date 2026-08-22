@@ -69,6 +69,7 @@ test("public API completes a local non-destructive projection and replay", async
   });
   const evidenceB = unit("evidence-b", {
     payload: { text: "TypeScript tests are required." },
+    provenance: evidenceA.provenance,
   });
   const logText = "compiler diagnostic line\n".repeat(100);
   const log = unit("log", { payload: { text: logText } });

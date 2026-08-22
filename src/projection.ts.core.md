@@ -2,7 +2,7 @@
 source: "src/projection.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,11 +14,11 @@ tags:
 - Source file: [[src/projection.ts|projection.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 25.76 KB
-- Modified: 2026-08-22T10:52:13
+- Size: 25.79 KB
+- Modified: 2026-08-22T11:20:40
 
 ## Summary
-- TS sample: 876 lines, 26381 chars.
+- TS sample: 877 lines, 26414 chars.
 - Opening: import type { ArtifactStore } from "./artifacts.js";
 - Keywords: const, choice, input, unit, output, source, string, unitId, undefined, function
 

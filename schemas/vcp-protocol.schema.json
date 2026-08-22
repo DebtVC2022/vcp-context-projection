@@ -398,9 +398,29 @@
           "uniqueItems": true
         },
         "finalVerdict": { "enum": ["commit_allowed", "reject"] },
-        "envelopeDigest": { "$ref": "#/$defs/Sha256Digest" },
-        "manifestDigest": { "$ref": "#/$defs/Sha256Digest" }
+        "envelopeDigest": { "type": "string" },
+        "manifestDigest": { "type": "string" }
       },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "finalVerdict": { "const": "commit_allowed" } },
+            "required": ["finalVerdict"]
+          },
+          "then": {
+            "properties": {
+              "envelopeDigest": { "$ref": "#/$defs/Sha256Digest" },
+              "manifestDigest": { "$ref": "#/$defs/Sha256Digest" }
+            }
+          },
+          "else": {
+            "properties": {
+              "envelopeDigest": { "const": "" },
+              "manifestDigest": { "const": "" }
+            }
+          }
+        }
+      ],
       "additionalProperties": false
     }
   }

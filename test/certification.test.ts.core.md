@@ -2,7 +2,7 @@
 source: "test/certification.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[test/certification.test.ts|certification.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 6.40 KB
-- Modified: 2026-08-22T10:42:05
+- Size: 7.63 KB
+- Modified: 2026-08-22T11:31:00
 
 ## Summary
-- TS sample: 245 lines, 6549 chars.
+- TS sample: 294 lines, 7814 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: assert, const, combination, combinationHash, certificate, certified, equal, publicKey, root, test
+- Keywords: assert, combination, const, combinationHash, certificate, certified, equal, publicKey, test, root
 
 ## Related files
 - [[test/certification.test.ts.core|certification.test.ts.core.md]] - same folder
@@ -29,8 +29,8 @@ tags:
 - [[test/authorization.test.ts.core|authorization.test.ts]] - same folder
 - [[test/integration.test.ts.core|integration.test.ts.core.md]] - same folder
 - [[test/artifacts.test.ts.core|artifacts.test.ts.core.md]] - same folder
+- [[test/authorization.test.ts.core|authorization.test.ts.core.md]] - same folder
 - [[test/operators.test.ts.core|operators.test.ts]] - same folder
-- [[test/projection.test.ts.core|projection.test.ts]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core
@@ -62,6 +62,7 @@ const combination = {
   adapterVersions: ["artifact:memory@1", "state:sqlite@1"],
   tokenizerVersions: ["model-a-tokenizer@2026-08"],
   toolProtocolVersions: ["host-tools@1.0.0"],
+  extensionHandlerVersions: [],
 };
 
 test("certification scope changes when any complete-combination binding drifts", () => {
@@ -79,8 +80,7 @@ test("certification scope changes when any complete-combination binding drifts",
     baseline,
   );
   assert.notEqual(
-    combinationHash({
-      ...combination,
+    combina
 ```
 
 ## Processing notes

@@ -2,7 +2,7 @@
 source: "test/networkless.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[test/networkless.test.ts|networkless.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 3.25 KB
-- Modified: 2026-08-22T10:56:20
+- Size: 4.60 KB
+- Modified: 2026-08-22T11:45:18
 
 ## Summary
-- TS sample: 108 lines, 3329 chars.
+- TS sample: 134 lines, 4708 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: node, const, content, assert, https, test, scanNetworkCapabilities, path, example, invalid
+- Keywords: const, node, fetch, https, example, invalid, content, assert, test, scanNetworkCapabilities
 
 ## Related files
 - [[test/networkless.test.ts.core|networkless.test.ts.core.md]] - same folder
@@ -44,7 +44,7 @@ import test from "node:test";
 import {
   scanNetworkCapabilities,
   type ScannableSource,
-} from "../src/networkless.js";
+} from "../scripts/networkless-scanner.ts";
 
 test("scanner accepts local-only Node capabilities and ignores comments or strings", () => {
   const files: ScannableSource[] = [
@@ -74,7 +74,7 @@ test("scanner rejects network modules and ambient network APIs", () => {
     `new EventSource("https://example.invalid/events");`,
   ];
 
-  for (const [index, content] of cases.entries()
+  for (const [index, content] of cas
 ```
 
 ## Processing notes

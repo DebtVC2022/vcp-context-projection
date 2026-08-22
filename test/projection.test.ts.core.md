@@ -2,7 +2,7 @@
 source: "test/projection.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core

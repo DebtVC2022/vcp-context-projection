@@ -2,7 +2,7 @@
 source: "test/operators.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[test/operators.test.ts|operators.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 4.58 KB
-- Modified: 2026-08-22T10:40:04
+- Size: 5.01 KB
+- Modified: 2026-08-22T11:20:05
 
 ## Summary
-- TS sample: 158 lines, 4671 chars.
+- TS sample: 177 lines, 5119 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: const, assert, directive, choice, textUnit, source, test, error, tokenCount, equal
+- Keywords: const, assert, directive, choice, textUnit, test, evidence, source, tokenCount, equal
 
 ## Related files
 - [[test/operators.test.ts.core|operators.test.ts.core.md]] - same folder
@@ -73,9 +73,12 @@ function textUnit(
 
 test("R0 exact dedupe removes duplicate evidence but never directives", () => {
   const evidenceA = textUnit("evidence-a", "same");
-  const evidenceB = textUnit("evidence-b", "same");
+  const evidenceB = {
+    ...textUnit("evidence-b", "same"),
+    provenance: evidenceA.provenance,
+  };
   const directiveA = textUnit("directive-a", "Never upload.", "directive");
-  const directiveB = textUnit("directive-b", "Never upload.", "direc
+  const directiv
 ```
 
 ## Processing notes

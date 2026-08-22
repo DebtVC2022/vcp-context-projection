@@ -2,7 +2,7 @@
 source: "src/authorization.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,15 +14,16 @@ tags:
 - Source file: [[src/authorization.ts|authorization.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 5.73 KB
-- Modified: 2026-08-22T10:46:21
+- Size: 6.33 KB
+- Modified: 2026-08-22T11:21:48
 
 ## Summary
-- TS sample: 195 lines, 5867 chars.
+- TS sample: 215 lines, 6478 chars.
 - Opening: import {
-- Keywords: input, string, policy, AuthorizationError, const, claims, throw, export, knownCriticalExtensions, combination
+- Keywords: input, string, policy, const, AuthorizationError, claims, throw, combination, sortedUnique, export
 
 ## Related files
+- [[src/authorization.ts.core|authorization.ts.core.md]] - same folder
 - [[src/certification.ts.core|certification.ts]] - same folder
 - [[src/certification.ts.core|certification.ts.core.md]] - same folder
 - [[src/projection.ts.core|projection.ts]] - same folder
@@ -30,7 +31,6 @@ tags:
 - [[src/audit.ts.core|audit.ts.core.md]] - same folder
 - [[src/projection.ts.core|projection.ts.core.md]] - same folder
 - [[src/artifacts.ts.core|artifacts.ts]] - same folder
-- [[src/operators.ts.core|operators.ts]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core

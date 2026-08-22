@@ -2,7 +2,7 @@
 source: "src/operators.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,11 +14,11 @@ tags:
 - Source file: [[src/operators.ts|operators.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 8.44 KB
-- Modified: 2026-08-22T10:52:13
+- Size: 8.47 KB
+- Modified: 2026-08-22T11:20:40
 
 ## Summary
-- TS sample: 337 lines, 8638 chars.
+- TS sample: 338 lines, 8673 chars.
 - Opening: import type { ArtifactStore } from "./artifacts.js";
 - Keywords: unit, output, const, unitId, proofs, componentId, ContextUnit, string, text, payload
 
@@ -26,8 +26,8 @@ tags:
 - [[src/operators.ts.core|operators.ts.core.md]] - same folder
 - [[src/solver.ts.core|solver.ts.core.md]] - same folder
 - [[src/adapters.ts.core|adapters.ts.core.md]] - same folder
+- [[src/authorization.ts.core|authorization.ts.core.md]] - same folder
 - [[src/certification.ts.core|certification.ts.core.md]] - same folder
-- [[src/networkless.ts.core|networkless.ts]] - same folder
 - [[src/projection.ts.core|projection.ts.core.md]] - same folder
 - [[src/adapters.ts.core|adapters.ts]] - same folder
 - [[src/authorization.ts.core|authorization.ts]] - same folder

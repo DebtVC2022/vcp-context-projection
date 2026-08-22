@@ -19,6 +19,7 @@ export interface CertificationCombination {
   adapterVersions: string[];
   tokenizerVersions: string[];
   toolProtocolVersions: string[];
+  extensionHandlerVersions: string[];
 }
 
 export interface CertificateSignature {
@@ -141,15 +142,80 @@ function duplicates(values: string[]): string[] {
 export function combinationHash(
   combination: CertificationCombination,
 ): string {
+  const candidate = combination as unknown;
+  const allowedFields = new Set([
+    "adapterVersions",
+    "extensionHandlerVersions",
+    "hostVersion",
+    "modelProfiles",
+    "operatorVersions",
+    "policyHash",
+    "sdkVersion",
+    "tokenizerVersions",
+    "toolProtocolVersions",
+  ]);
+  const arrayFields = [
+    "operatorVersions",
+    "modelProfiles",
+    "adapterVersions",
+    "tokenizerVersions",
+    "toolProtocolVersions",
+    "extensionHandlerVersions",
+  ] as const;
+  const invalidOwnFields =
+    typeof candidate === "object" && candidate !== null
+      ? Object.getOwnPropertyNames(candidate).some(
+          (field) => !allowedFields.has(field),
+        ) ||
+        Object.getOwnPropertyNames(candidate).length !== allowedFields.size ||
+        Object.getOwnPropertySymbols(candidate).length > 0 ||
+        Object.values(Object.getOwnPropertyDescriptors(candidate)).some(
+          (descriptor) => descriptor.get !== undefined || descriptor.set !== undefined,
+        )
+      : true;
   if (
-    combination.sdkVersion.length === 0 ||
-    combination.hostVersion.length === 0 ||
-    combination.policyHash.length === 0 ||
-    combination.operatorVersions.some((value) => value.length === 0) ||
-    combination.modelProfiles.some((value) => value.length === 0) ||
-    combination.adapterVersions.some((value) => value.length === 0) ||
-    combination.tokenizerVersions.some((value) => value.length === 0) ||
-    combination.toolProtocolVersions.some((value) => value.length === 0)
+    typeof candidate !== "object" ||
+    candidate === null ||
+    Array.isArray(candidate) ||
+    invalidOwnFields ||
+    typeof (candidate as Record<string, unknown>).sdkVersion !== "string" ||
+    typeof (candidate as Record<string, unknown>).hostVersion !== "string" ||
+    typeof (candidate as Record<string, unknown>).policyHash !== "string" ||
+    arrayFields.some((field) => {
+      const value = (candidate as Record<string, unknown>)[field];
+      return (
+        !Array.isArray(value) ||
+        !value.every((item) => typeof item === "string")
+      );
+    })
+  ) {
+    throw new CertificationError(
+      "INVALID_COMBINATION",
+      "Certification combination has missing or invalid bindings.",
+    );
+  }
+  const checked = candidate as CertificationCombination;
+  const requiredBindingSets = [
+    checked.operatorVersions,
+    checked.modelProfiles,
+    checked.adapterVersions,
+    checked.tokenizerVersions,
+    checked.toolProtocolVersions,
+  ];
+  const allBindingSets = [
+    ...requiredBindingSets,
+    checked.extensionHandlerVersions,
+  ];
+  if (
+    checked.sdkVersion.length === 0 ||
+    checked.hostVersion.length === 0 ||
+    checked.policyHash.length === 0 ||
+    requiredBindingSets.some((values) => values.length === 0) ||
+    allBindingSets.some(
+      (values) =>
+        values.some((value) => value.length === 0) ||
+        duplicates(values).length > 0,
+    )
   ) {
     throw new CertificationError(
       "INVALID_COMBINATION",
@@ -157,15 +223,18 @@ export function combinationHash(
     );
   }
   return canonicalDigest({
-    sdkVersion: combination.sdkVersion,
-    hostVersion: combination.hostVersion,
-    policyHash: combination.policyHash,
-    operatorVersions: normalizedStrings(combination.operatorVersions),
-    modelProfiles: normalizedStrings(combination.modelProfiles),
-    adapterVersions: normalizedStrings(combination.adapterVersions),
-    tokenizerVersions: normalizedStrings(combination.tokenizerVersions),
+    sdkVersion: checked.sdkVersion,
+    hostVersion: checked.hostVersion,
+    policyHash: checked.policyHash,
+    operatorVersions: normalizedStrings(checked.operatorVersions),
+    modelProfiles: normalizedStrings(checked.modelProfiles),
+    adapterVersions: normalizedStrings(checked.adapterVersions),
+    tokenizerVersions: normalizedStrings(checked.tokenizerVersions),
     toolProtocolVersions: normalizedStrings(
-      combination.toolProtocolVersions,
+      checked.toolProtocolVersions,
+    ),
+    extensionHandlerVersions: normalizedStrings(
+      checked.extensionHandlerVersions,
     ),
   });
 }

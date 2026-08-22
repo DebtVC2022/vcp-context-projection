@@ -4,7 +4,6 @@ export * from "./authorization.js";
 export * from "./audit.js";
 export * from "./canonical.js";
 export * from "./certification.js";
-export * from "./networkless.js";
 export * from "./operators.js";
 export * from "./policy.js";
 export * from "./projection.js";

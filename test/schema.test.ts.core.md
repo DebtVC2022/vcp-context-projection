@@ -2,7 +2,7 @@
 source: "test/schema.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,15 +14,16 @@ tags:
 - Source file: [[test/schema.test.ts|schema.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 3.48 KB
-- Modified: 2026-08-22T11:01:57
+- Size: 3.95 KB
+- Modified: 2026-08-22T11:20:05
 
 ## Summary
-- TS sample: 137 lines, 3563 chars.
+- TS sample: 154 lines, 4041 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: digest, const, safetyCase, manifest, validate, assert, envelope, node, test, equal
+- Keywords: digest, const, safetyCase, validate, assert, manifest, equal, test, envelope, node
 
 ## Related files
+- [[test/schema.test.ts.core|schema.test.ts.core.md]] - same folder
 - [[test/state.test.ts.core|state.test.ts]] - same folder
 - [[test/safety.test.ts.core|safety.test.ts]] - same folder
 - [[test/solver.test.ts.core|solver.test.ts]] - same folder
@@ -30,7 +31,6 @@ tags:
 - [[test/safety.test.ts.core|safety.test.ts.core.md]] - same folder
 - [[test/solver.test.ts.core|solver.test.ts.core.md]] - same folder
 - [[test/audit.test.ts.core|audit.test.ts]] - same folder
-- [[test/canonical.test.ts.core|canonical.test.ts]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core

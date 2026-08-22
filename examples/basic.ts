@@ -78,6 +78,7 @@ const unsignedPolicy: PolicyPack = {
     taintNonEscalation: true,
   },
   criticalExtensions: [],
+  criticalExtensionHandlerVersions: [],
   signatures: [],
 };
 const policy = signPolicyPack(
@@ -94,6 +95,7 @@ const combination = {
   adapterVersions: ["artifact:memory@1", "state:none@1"],
   tokenizerVersions: ["example-tokenizer@1"],
   toolProtocolVersions: ["example-tools@1"],
+  extensionHandlerVersions: [],
 };
 const quality = evaluateQuality(
   Array.from({ length: 20_000 }, (_, index) => ({

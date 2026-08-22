@@ -30,7 +30,11 @@ const quality: QualityEvaluation = {
   reason: "Conservative paired lower bound satisfies non-inferiority.",
 };
 
-function createInputs() {
+function createInputs(options: {
+  criticalExtensions?: string[];
+  policyExtensionHandlerVersions?: string[];
+  combinationExtensionHandlerVersions?: string[];
+} = {}) {
   const policyRoot = generateKeyPairSync("ed25519");
   const certificateRoot = generateKeyPairSync("ed25519");
   const unsignedPolicy: PolicyPack = {
@@ -58,7 +62,9 @@ function createInputs() {
       artifactRecovery: true,
       taintNonEscalation: true,
     },
-    criticalExtensions: [],
+    criticalExtensions: options.criticalExtensions ?? [],
+    criticalExtensionHandlerVersions:
+      options.policyExtensionHandlerVersions ?? [],
     signatures: [],
   };
   const policy = signPolicyPack(
@@ -75,6 +81,10 @@ function createInputs() {
     adapterVersions: ["artifact:memory@1", "state:memory@1"],
     tokenizerVersions: ["test-tokenizer@1"],
     toolProtocolVersions: ["test-tools@1"],
+    extensionHandlerVersions:
+      options.combinationExtensionHandlerVersions ??
+      options.policyExtensionHandlerVersions ??
+      [],
   };
   let certificate = issueCombinationCertificate({
     certificateId: "test-certificate",
@@ -95,6 +105,30 @@ function createInputs() {
     policyRoot,
     certificateRoot,
   };
+}
+
+function authorizeCreatedInput(
+  input: ReturnType<typeof createInputs>,
+  knownCriticalExtensions: string[],
+) {
+  return authorizeProjection({
+    deploymentId: "test-deployment",
+    policy: input.policy,
+    knownCriticalExtensions,
+    policyTrustRoots: [
+      { rootId: "policy-root", publicKey: input.policyRoot.publicKey },
+    ],
+    policySignatureThreshold: 1,
+    combination: input.combination,
+    certificate: input.certificate,
+    certificateTrustRoots: [
+      {
+        rootId: "certificate-root",
+        publicKey: input.certificateRoot.publicKey,
+      },
+    ],
+    certificateSignatureThreshold: 1,
+  });
 }
 
 test("projection authorization verifies policy and deployment certificate roots", () => {
@@ -177,5 +211,36 @@ test("projection authorization fails closed for unsigned or cross-deployment inp
     (error: unknown) =>
       error instanceof AuthorizationError &&
       error.code === "INVALID_CERTIFICATE",
+  );
+});
+
+test("critical extension capability is bound by both policy and combination certificate", () => {
+  const extensionId = "vendor/new-security-rule";
+  const handler = extensionId + "@1.2.3";
+  const valid = createInputs({
+    criticalExtensions: [extensionId],
+    policyExtensionHandlerVersions: [handler],
+  });
+
+  const claims = authorizationClaims(
+    authorizeCreatedInput(valid, [extensionId]),
+  );
+  assert.deepEqual(claims.knownCriticalExtensions, [extensionId]);
+  assert.throws(
+    () => authorizeCreatedInput(valid, []),
+    (error: unknown) =>
+      error instanceof AuthorizationError && error.code === "INVALID_POLICY",
+  );
+
+  const mismatched = createInputs({
+    criticalExtensions: [extensionId],
+    policyExtensionHandlerVersions: [handler],
+    combinationExtensionHandlerVersions: [extensionId + "@1.2.4"],
+  });
+  assert.throws(
+    () => authorizeCreatedInput(mismatched, [extensionId]),
+    (error: unknown) =>
+      error instanceof AuthorizationError &&
+      error.code === "INVALID_COMBINATION",
   );
 });

@@ -2,7 +2,7 @@
 source: "src/policy.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[src/policy.ts|policy.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 9.79 KB
-- Modified: 2026-08-22T10:46:00
+- Size: 13.77 KB
+- Modified: 2026-08-22T11:21:37
 
 ## Summary
-- TS sample: 345 lines, 10020 chars.
+- TS sample: 454 lines, 14103 chars.
 - Opening: import {
-- Keywords: policy, const, string, errors, signature, rootId, push, root, field, PolicyPack
+- Keywords: const, errors, string, push, policy, signature, checkedPolicy, rootId, field, binding
 
 ## Related files
 - [[src/policy.ts.core|policy.ts.core.md]] - same folder
@@ -71,6 +71,7 @@ export interface PolicyPack {
   maximumHardBudget: number;
   requiredSafety: RequiredSafetyPolicy;
   criticalExtensions: string[];
+  criticalExtensionHandlerVersions: string[];
   signatures: PolicySignature[];
 }
 
@@ -88,9 +89,7 @@ export type SignatureVerification =
   | { valid: true; verifiedRootIds: string[] }
   | { valid: false; verifiedRootIds: string[]; reason: string };
 
-const REQUIRED_SAFETY_FIELDS = [
-  "artifactRecovery",
-  "c
+const REQUIRE
 ```
 
 ## Processing notes

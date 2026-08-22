@@ -2,7 +2,7 @@
 source: "schemas/vcp-protocol.schema.json"
 core_kind: "code_project_core"
 file_type: "json"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,8 +14,8 @@ tags:
 - Source file: [[schemas/vcp-protocol.schema.json|vcp-protocol.schema.json]]
 - Folder index: [[schemas/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 12.04 KB
-- Modified: 2026-08-22T11:02:50
+- Size: 12.57 KB
+- Modified: 2026-08-22T11:20:40
 
 ## Summary
 - JSON object with 5 top-level keys.

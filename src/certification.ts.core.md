@@ -2,7 +2,7 @@
 source: "src/certification.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,23 +14,23 @@ tags:
 - Source file: [[src/certification.ts|certification.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 15.80 KB
-- Modified: 2026-08-22T10:43:24
+- Size: 17.77 KB
+- Modified: 2026-08-22T11:31:49
 
 ## Summary
-- TS sample: 557 lines, 16177 chars.
+- TS sample: 626 lines, 18192 chars.
 - Opening: import {
-- Keywords: string, certificate, length, const, input, export, combination, number, options, certified
+- Keywords: string, const, certificate, length, input, export, number, options, certified, checked
 
 ## Related files
 - [[src/certification.ts.core|certification.ts.core.md]] - same folder
 - [[src/artifacts.ts.core|artifacts.ts]] - same folder
 - [[src/authorization.ts.core|authorization.ts]] - same folder
 - [[src/artifacts.ts.core|artifacts.ts.core.md]] - same folder
+- [[src/authorization.ts.core|authorization.ts.core.md]] - same folder
 - [[src/operators.ts.core|operators.ts]] - same folder
 - [[src/projection.ts.core|projection.ts]] - same folder
 - [[src/canonical.ts.core|canonical.ts.core.md]] - same folder
-- [[src/operators.ts.core|operators.ts.core.md]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core
@@ -59,6 +59,7 @@ export interface CertificationCombination {
   adapterVersions: string[];
   tokenizerVersions: string[];
   toolProtocolVersions: string[];
+  extensionHandlerVersions: string[];
 }
 
 export interface CertificateSignature {
@@ -88,10 +89,6 @@ export interface CombinationCertificateInput {
 
 export interface CombinationCertificateExpectation {
   deploymentId: string;
-  combinationHash: string;
-}
-
-export in
 ```
 
 ## Processing notes

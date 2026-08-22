@@ -2,7 +2,7 @@
 source: "tsconfig.json"
 core_kind: "code_project_core"
 file_type: "json"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core

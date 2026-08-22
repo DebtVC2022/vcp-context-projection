@@ -2,7 +2,7 @@
 source: "examples/basic.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,11 +14,11 @@ tags:
 - Source file: [[examples/basic.ts|basic.ts]]
 - Folder index: [[examples/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 4.94 KB
-- Modified: 2026-08-22T10:57:49
+- Size: 5.01 KB
+- Modified: 2026-08-22T11:20:05
 
 ## Summary
-- TS sample: 187 lines, 5059 chars.
+- TS sample: 189 lines, 5131 chars.
 - Opening: import { generateKeyPairSync } from "node:crypto";
 - Keywords: const, example, result, directive, policy, certificate, policyHash, provenance, component, canonicalDigest
 

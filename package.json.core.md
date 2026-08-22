@@ -2,7 +2,7 @@
 source: "package.json"
 core_kind: "code_project_core"
 file_type: "json"
-generated: "2026-08-22T11:06:17"
+generated: "2026-08-22T11:49:12"
 tags:
   - core-file
   - code-project-core
@@ -14,8 +14,8 @@ tags:
 - Source file: [[package.json|package.json]]
 - Folder index: [[资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 1.67 KB
-- Modified: 2026-08-22T11:00:54
+- Size: 1.73 KB
+- Modified: 2026-08-22T11:47:14
 
 ## Summary
 - JSON object with 17 top-level keys.

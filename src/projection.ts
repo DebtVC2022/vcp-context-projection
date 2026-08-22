@@ -179,6 +179,7 @@ function exactDedupeIdentity(unit: ContextUnit): string {
     lifecycle: unit.lifecycle ?? null,
     originalText: unit.originalText ?? null,
     payload: unit.payload,
+    provenance: unit.provenance,
     trust: unit.trust,
     zone: unit.zone,
   });

@@ -1,7 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 
-import { scanNetworkCapabilities } from "../dist/src/networkless.js";
+import { scanNetworkCapabilities } from "./networkless-scanner.ts";
 
 const projectRoot = resolve(import.meta.dirname, "..");
 const sourceRoot = join(projectRoot, "src");

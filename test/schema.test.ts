@@ -111,6 +111,23 @@ test("protocol Schema accepts complete envelope, manifest, and safety case fixtu
   }
 });
 
+test("protocol Schema distinguishes committed and rejected safety-case digests", async () => {
+  const validate = await validator();
+  const { safetyCase } = artifacts();
+  const rejected = {
+    ...safetyCase,
+    finalVerdict: "reject",
+    envelopeDigest: "",
+    manifestDigest: "",
+  };
+
+  assert.equal(validate(rejected), true, JSON.stringify(validate.errors));
+  assert.equal(
+    validate({ ...safetyCase, envelopeDigest: "", manifestDigest: "" }),
+    false,
+  );
+});
+
 test("protocol Schema fails closed for unknown nested security fields", async () => {
   const validate = await validator();
   const { manifest, safetyCase } = artifacts();
