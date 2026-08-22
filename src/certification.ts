@@ -55,6 +55,10 @@ export interface EfficiencyEvaluation {
   target: number;
 }
 
+export type EfficiencyPublication =
+  | { status: "published"; efficiency: EfficiencyEvaluation }
+  | { status: "withheld"; reason: string };
+
 export type CertificationErrorCode =
   | "DUPLICATE_TASK"
   | "INVALID_COMBINATION"
@@ -280,5 +284,22 @@ export function evaluateEfficiency(
       medianNetSavingsRatio >= target ? "target_met" : "target_missed",
     medianNetSavingsRatio,
     target,
+  };
+}
+
+export function publishEfficiencyLevel(
+  quality: QualityEvaluation,
+  measurements: NetTokenMeasurement[],
+  target = 0.3,
+): EfficiencyPublication {
+  if (!quality.certified || quality.status !== "certified") {
+    return {
+      status: "withheld",
+      reason: "Quality certificate is not valid for publication.",
+    };
+  }
+  return {
+    status: "published",
+    efficiency: evaluateEfficiency(measurements, target),
   };
 }

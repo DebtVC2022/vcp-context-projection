@@ -28,6 +28,14 @@ export interface VerificationInput {
   tokenCount: number;
   hardBudget: number;
   deterministic: boolean;
+  acceptanceEvidence?: Record<string, AcceptanceEvidence[]>;
+}
+
+export interface AcceptanceEvidence {
+  criterionId: string;
+  status: "failed" | "passed";
+  validator: "host" | "model";
+  sourceRefs: import("./protocol.js").SourceRef[];
 }
 
 function obligation(
@@ -86,7 +94,40 @@ export function compileObligations(
       );
     }
 
-    if (unit.trust !== "trusted") {
+    if (
+      unit.kind === "task" &&
+      typeof unit.payload === "object" &&
+      unit.payload !== null &&
+      !Array.isArray(unit.payload) &&
+      "acceptanceCriteria" in unit.payload
+    ) {
+      const rawCriteria = unit.payload.acceptanceCriteria;
+      const criteria = Array.isArray(rawCriteria)
+        ? rawCriteria
+            .map((criterion) =>
+              typeof criterion === "object" &&
+              criterion !== null &&
+              !Array.isArray(criterion) &&
+              typeof criterion.criterionId === "string"
+                ? criterion.criterionId
+                : "__invalid_acceptance_schema__",
+            )
+            .sort()
+        : ["__invalid_acceptance_schema__"];
+      obligations.push({
+        obligationId: "acceptance-coverage:" + unit.unitId,
+        kind: "ACCEPTANCE_COVERAGE",
+        mandatory: true,
+        subjectIds: [unit.unitId],
+        expected: criteria,
+      });
+    }
+
+    if (
+      unit.trust !== "trusted" ||
+      unit.kind === "summary" ||
+      unit.authority === "inference"
+    ) {
       obligations.push(
         obligation(
           "taint-non-escalation:" + unit.unitId,
@@ -361,12 +402,43 @@ async function verifyOne(
         unknown.length === 0 ? input.knownCriticalExtensions : undefined,
       );
     }
-    case "ACCEPTANCE_COVERAGE":
+    case "ACCEPTANCE_COVERAGE": {
+      const taskId = item.subjectIds[0];
+      const expected = Array.isArray(item.expected)
+        ? item.expected.filter(
+            (criterion): criterion is string => typeof criterion === "string",
+          )
+        : [];
+      const evidence =
+        taskId === undefined ? [] : (input.acceptanceEvidence?.[taskId] ?? []);
+      const byCriterion = new Map(
+        evidence.map((entry) => [entry.criterionId, entry]),
+      );
+      const passed =
+        taskId !== undefined &&
+        outputById.has(taskId) &&
+        expected.length > 0 &&
+        expected.every((criterionId) => {
+          const entry = byCriterion.get(criterionId);
+          return (
+            entry?.status === "passed" &&
+            entry.validator === "host" &&
+            entry.sourceRefs.length > 0 &&
+            entry.sourceRefs.every(
+              (source) =>
+                source.sourceId.length > 0 && source.digest.length > 0,
+            )
+          );
+        });
       return verdict(
         item,
-        "Missing",
-        "Acceptance coverage requires a host completion validator.",
+        passed ? "Pass" : "Fail",
+        passed
+          ? "Every acceptance criterion has host-validated evidence."
+          : "Acceptance criteria are missing host-validated evidence.",
+        passed ? evidence : undefined,
       );
+    }
   }
 }
 

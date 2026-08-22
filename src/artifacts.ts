@@ -31,6 +31,7 @@ export interface ArtifactPutOptions {
   view?: ArtifactRef["view"];
   parentArtifactId?: string;
   retentionLease?: string;
+  versionLease?: string;
 }
 
 export interface ArtifactStore {
@@ -64,6 +65,9 @@ function createRef(
   }
   if (options.retentionLease !== undefined) {
     ref.retentionLease = options.retentionLease;
+  }
+  if (options.versionLease !== undefined) {
+    ref.versionLease = options.versionLease;
   }
   return ref;
 }
@@ -166,7 +170,8 @@ export class MemoryArtifactStore implements ArtifactStore {
       .filter(
         (ref) =>
           !this.#referenced.has(ref.artifactId) &&
-          ref.retentionLease === undefined,
+          ref.retentionLease === undefined &&
+          ref.versionLease === undefined,
       )
       .sort((left, right) => left.artifactId.localeCompare(right.artifactId))
       .map((ref) => ({ ...ref }));
@@ -321,7 +326,8 @@ export class LocalCasArtifactStore implements ArtifactStore {
       .filter(
         (ref) =>
           !this.#referenced.has(ref.artifactId) &&
-          ref.retentionLease === undefined,
+          ref.retentionLease === undefined &&
+          ref.versionLease === undefined,
       )
       .sort((left, right) => left.artifactId.localeCompare(right.artifactId))
       .map((ref) => ({ ...ref }));

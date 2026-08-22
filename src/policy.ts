@@ -57,6 +57,20 @@ const REQUIRED_SAFETY_FIELDS = [
 
 const RISK_LEVELS = new Set<RiskLevel>(["RAW", "R0", "R1", "R2", "R3"]);
 
+const POLICY_FIELDS = new Set([
+  "criticalExtensions",
+  "enabledOperators",
+  "enabledRiskLevels",
+  "maximumHardBudget",
+  "policyId",
+  "policyVersion",
+  "requiredSafety",
+  "schemaVersion",
+  "signatures",
+]);
+
+const SIGNATURE_FIELDS = new Set(["algorithm", "rootId", "signature"]);
+
 function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
@@ -86,11 +100,44 @@ function duplicates(values: string[]): string[] {
   return [...repeated].sort(compareText);
 }
 
+function unknownFields(
+  value: object,
+  allowed: ReadonlySet<string>,
+): string[] {
+  return Object.keys(value)
+    .filter((field) => !allowed.has(field))
+    .sort(compareText);
+}
+
+function policyShapeErrors(policy: PolicyPack): string[] {
+  const errors = unknownFields(policy, POLICY_FIELDS).map(
+    (field) => "Unknown PolicyPack field: " + field,
+  );
+  errors.push(
+    ...unknownFields(
+      policy.requiredSafety,
+      new Set(REQUIRED_SAFETY_FIELDS),
+    ).map((field) => "Unknown requiredSafety field: " + field),
+  );
+  for (const signature of policy.signatures) {
+    errors.push(
+      ...unknownFields(signature, SIGNATURE_FIELDS).map(
+        (field) =>
+          "Unknown signature field for root " +
+          signature.rootId +
+          ": " +
+          field,
+      ),
+    );
+  }
+  return errors;
+}
+
 export function validatePolicyPack(
   policy: PolicyPack,
   knownCriticalExtensions: string[],
 ): PolicyValidation {
-  const errors: string[] = [];
+  const errors: string[] = policyShapeErrors(policy);
   try {
     canonicalPolicyPayload(policy);
   } catch (error) {
@@ -168,6 +215,10 @@ export function signPolicyPack(
   rootId: string,
   privateKey: KeyObject,
 ): PolicyPack {
+  const shapeErrors = policyShapeErrors(policy);
+  if (shapeErrors.length > 0) {
+    throw new Error(shapeErrors.join("; "));
+  }
   const signature = signBytes(
     null,
     Buffer.from(canonicalPolicyPayload(policy), "utf8"),
@@ -192,6 +243,14 @@ export function verifyPolicySignatures(
   trustedRoots: PolicyTrustRoot[],
   requiredSignatures: number,
 ): SignatureVerification {
+  const shapeErrors = policyShapeErrors(policy);
+  if (shapeErrors.length > 0) {
+    return {
+      valid: false,
+      verifiedRootIds: [],
+      reason: shapeErrors.join("; "),
+    };
+  }
   if (!Number.isInteger(requiredSignatures) || requiredSignatures <= 0) {
     return {
       valid: false,

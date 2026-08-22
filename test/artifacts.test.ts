@@ -74,6 +74,10 @@ test("MemoryArtifactStore lists only unreferenced artifacts without a lease", as
     mediaType: "text/plain",
     retentionLease: "lease-1",
   });
+  const versionLeased = await store.put(encoder.encode("version-leased"), {
+    mediaType: "text/plain",
+    versionLease: "snapshot-7",
+  });
   await store.markReferenced(referenced, true);
 
   assert.deepEqual(
@@ -81,6 +85,7 @@ test("MemoryArtifactStore lists only unreferenced artifacts without a lease", as
     [candidate.artifactId],
   );
   assert.equal((await store.stat(leased)).exists, true);
+  assert.equal((await store.stat(versionLeased)).exists, true);
 });
 
 test("LocalCasArtifactStore writes once, deduplicates, and detects file tampering", async () => {

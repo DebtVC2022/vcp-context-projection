@@ -32,6 +32,17 @@ export interface FactMutation {
   artifactRef?: ArtifactRef;
 }
 
+export interface StateConflictDetail {
+  key: string;
+  current: FactRecord | null;
+  proposed: {
+    eventId: string;
+    value: JsonValue;
+    sourceRefs: SourceRef[];
+    artifactRef?: ArtifactRef;
+  };
+}
+
 export interface StoreCommitSuccess {
   committed: true;
   snapshot: StateSnapshot;
@@ -55,7 +66,12 @@ export interface StateStore {
 export type StateCommitResult =
   | { status: "committed"; snapshot: StateSnapshot }
   | { status: "idempotent"; snapshot: StateSnapshot }
-  | { status: "conflict"; currentVersion: number; conflictKeys: string[] }
+  | {
+      status: "conflict";
+      currentVersion: number;
+      conflictKeys: string[];
+      conflicts: StateConflictDetail[];
+    }
   | {
       status: "rejected";
       code: "ARTIFACT_NOT_DURABLE";
@@ -328,6 +344,29 @@ function mutationDigest(mutation: FactMutation): string {
   });
 }
 
+function conflictDetails(
+  current: StateSnapshot,
+  mutations: FactMutation[],
+  keys: string[],
+): StateConflictDetail[] {
+  const keySet = new Set(keys);
+  return mutations
+    .filter((mutation) => keySet.has(mutation.key))
+    .sort((left, right) => compareText(left.key, right.key))
+    .map((mutation) => ({
+      key: mutation.key,
+      current: current.facts[mutation.key] ?? null,
+      proposed: {
+        eventId: mutation.eventId,
+        value: mutation.value,
+        sourceRefs: mutation.sourceRefs,
+        ...(mutation.artifactRef === undefined
+          ? {}
+          : { artifactRef: mutation.artifactRef }),
+      },
+    }));
+}
+
 export class StateCoordinator {
   readonly #store: StateStore;
   readonly #artifacts: ArtifactStore | undefined;
@@ -351,20 +390,24 @@ export class StateCoordinator {
         return { status: "idempotent", snapshot: current };
       }
       if (mutations.some((mutation) => applied.has(mutation.eventId))) {
+        const keys = mutations
+          .filter((mutation) => !applied.has(mutation.eventId))
+          .map((mutation) => mutation.key)
+          .sort(compareText);
         return {
           status: "conflict",
           currentVersion: current.version,
-          conflictKeys: mutations
-            .filter((mutation) => !applied.has(mutation.eventId))
-            .map((mutation) => mutation.key)
-            .sort(compareText),
+          conflictKeys: keys,
+          conflicts: conflictDetails(current, mutations, keys),
         };
       }
       if (baseVersion > current.version) {
+        const keys = mutations.map((mutation) => mutation.key).sort(compareText);
         return {
           status: "conflict",
           currentVersion: current.version,
-          conflictKeys: mutations.map((mutation) => mutation.key).sort(compareText),
+          conflictKeys: keys,
+          conflicts: conflictDetails(current, mutations, keys),
         };
       }
       const base = await this.#store.readSnapshot(baseVersion);
@@ -384,6 +427,7 @@ export class StateCoordinator {
           status: "conflict",
           currentVersion: current.version,
           conflictKeys,
+          conflicts: conflictDetails(current, mutations, conflictKeys),
         };
       }
 

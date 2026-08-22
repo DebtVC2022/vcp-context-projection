@@ -82,6 +82,43 @@ function stableUnitOrder(left: ContextUnit, right: ContextUnit): number {
   );
 }
 
+export function identityChoice(
+  componentId: string,
+  units: ContextUnit[],
+  countTokens: TokenCounter,
+): CompressionChoice {
+  const output = [...units].sort(stableUnitOrder);
+  const proofs: ProofEvidence[] = [
+    {
+      obligationId: "operator:" + componentId,
+      proofType: "structural",
+      digest: canonicalDigest({
+        sourceIds: output.map((unit) => unit.unitId),
+        outputDigest: canonicalDigest(output),
+      }),
+    },
+  ];
+  return {
+    candidateId: componentId + ":raw:identity",
+    componentId,
+    sourceUnitIds: output.map((unit) => unit.unitId).sort(),
+    outputUnits: output,
+    riskLevel: "RAW",
+    tokenCount: countTokens(
+      output.map((unit) => canonicalJson(unit.payload)).join("\n"),
+    ),
+    utility: output.length,
+    proofEvidence: proofs,
+    attestation: attestation(
+      "vcp.raw.identity",
+      "RAW",
+      output,
+      output,
+      proofs,
+    ),
+  };
+}
+
 export function exactDedupe(
   componentId: string,
   units: ContextUnit[],

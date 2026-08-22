@@ -104,11 +104,12 @@ test("a stale overlapping write remains a first-class conflict", async () => {
     mutation("event-b", "branch", "release", 0),
   );
 
-  assert.deepEqual(stale, {
-    status: "conflict",
-    currentVersion: 1,
-    conflictKeys: ["branch"],
-  });
+  assert.equal(stale.status, "conflict");
+  assert.equal(stale.currentVersion, 1);
+  assert.deepEqual(stale.conflictKeys, ["branch"]);
+  assert.equal(stale.conflicts[0]?.current?.value, "main");
+  assert.equal(stale.conflicts[0]?.proposed.value, "release");
+  assert.equal(stale.conflicts[0]?.proposed.sourceRefs.length, 1);
   assert.equal((await store.readSnapshot()).facts.branch?.value, "main");
 });
 

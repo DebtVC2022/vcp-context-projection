@@ -113,3 +113,17 @@ test("unknown critical policy extensions fail closed", () => {
     true,
   );
 });
+
+test("unknown PolicyPack fields fail closed instead of being ignored", () => {
+  const policy = Object.assign(unsignedPolicy(), {
+    skipProvenance: true,
+  }) as PolicyPack;
+
+  const result = validatePolicyPack(policy, []);
+
+  assert.equal(result.valid, false);
+  assert.equal(
+    result.errors.some((error) => error.includes("skipProvenance")),
+    true,
+  );
+});

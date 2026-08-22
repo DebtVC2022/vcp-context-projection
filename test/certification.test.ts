@@ -6,6 +6,7 @@ import {
   evaluateEfficiency,
   evaluateQuality,
   netTokenSavings,
+  publishEfficiencyLevel,
 } from "../src/certification.js";
 
 const combination = {
@@ -117,5 +118,30 @@ test("net savings counts every compression overhead and efficiency stays separat
     level: "target_met",
     medianNetSavingsRatio: 0.36,
     target: 0.3,
+  });
+});
+
+test("efficiency level cannot be published without a certified quality gate", () => {
+  const quality = evaluateQuality([
+    {
+      taskId: "task-1",
+      baselineSuccess: true,
+      projectedSuccess: true,
+      deterministicReplay: true,
+      criticalViolation: false,
+    },
+  ]);
+  const measurement = netTokenSavings({
+    baselineResultTokens: 1_000,
+    projectedResultTokens: 100,
+    compressionExecutionTokens: 10,
+    retrievalTokens: 0,
+    restorationTokens: 0,
+    verificationTokens: 0,
+  });
+
+  assert.deepEqual(publishEfficiencyLevel(quality, [measurement], 0.3), {
+    status: "withheld",
+    reason: "Quality certificate is not valid for publication.",
   });
 });

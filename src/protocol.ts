@@ -75,6 +75,7 @@ export interface ArtifactRef {
   storeLocator: string;
   parentArtifactId?: string;
   retentionLease?: string;
+  versionLease?: string;
 }
 
 export interface ArtifactStat {

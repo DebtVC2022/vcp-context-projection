@@ -266,3 +266,118 @@ test("unknown critical extensions and budget overflow fail closed", async () => 
     "Fail",
   );
 });
+
+test("task completion requires host-validated evidence for every criterion", async () => {
+  const task = unit({
+    unitId: "task",
+    kind: "task",
+    authority: "host",
+    payload: {
+      acceptanceCriteria: [
+        { criterionId: "tests", description: "Tests pass" },
+        { criterionId: "build", description: "Build succeeds" },
+      ],
+    },
+  });
+  const obligations = compileObligations({
+    units: [task],
+    atomicGroups: [],
+    dependencies: [],
+  });
+  const modelOnly = await verifyObligations({
+    obligations,
+    sourceUnits: [task],
+    outputUnits: [task],
+    atomicGroups: [],
+    dependencies: [],
+    artifactRefs: {},
+    knownCriticalExtensions: [],
+    tokenCount: 10,
+    hardBudget: 100,
+    deterministic: true,
+    acceptanceEvidence: {
+      task: [
+        {
+          criterionId: "tests",
+          status: "passed",
+          validator: "model",
+          sourceRefs: [source("model-self-check")],
+        },
+        {
+          criterionId: "build",
+          status: "passed",
+          validator: "host",
+          sourceRefs: [source("build-receipt")],
+        },
+      ],
+    },
+  });
+  assert.equal(
+    modelOnly.find((item) => item.kind === "ACCEPTANCE_COVERAGE")?.status,
+    "Fail",
+  );
+
+  const hostValidated = await verifyObligations({
+    obligations,
+    sourceUnits: [task],
+    outputUnits: [task],
+    atomicGroups: [],
+    dependencies: [],
+    artifactRefs: {},
+    knownCriticalExtensions: [],
+    tokenCount: 10,
+    hardBudget: 100,
+    deterministic: true,
+    acceptanceEvidence: {
+      task: [
+        {
+          criterionId: "tests",
+          status: "passed",
+          validator: "host",
+          sourceRefs: [source("test-receipt")],
+        },
+        {
+          criterionId: "build",
+          status: "passed",
+          validator: "host",
+          sourceRefs: [source("build-receipt")],
+        },
+      ],
+    },
+  });
+  assert.equal(
+    hostValidated.find((item) => item.kind === "ACCEPTANCE_COVERAGE")?.status,
+    "Pass",
+  );
+});
+
+test("summaries cannot remain trusted authority even when a model claims confidence", async () => {
+  const summary = unit({
+    unitId: "summary",
+    kind: "summary",
+    authority: "inference",
+    trust: "trusted",
+  });
+  const obligations = compileObligations({
+    units: [summary],
+    atomicGroups: [],
+    dependencies: [],
+  });
+  const verdicts = await verifyObligations({
+    obligations,
+    sourceUnits: [summary],
+    outputUnits: [summary],
+    atomicGroups: [],
+    dependencies: [],
+    artifactRefs: {},
+    knownCriticalExtensions: [],
+    tokenCount: 10,
+    hardBudget: 100,
+    deterministic: true,
+  });
+
+  assert.equal(
+    verdicts.find((item) => item.kind === "TAINT_NON_ESCALATION")?.status,
+    "Fail",
+  );
+});

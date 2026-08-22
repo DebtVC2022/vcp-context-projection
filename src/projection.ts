@@ -19,6 +19,7 @@ import type {
   TokenBudget,
 } from "./protocol.js";
 import {
+  type AcceptanceEvidence,
   allMandatoryObligationsPass,
   compileObligations,
   verifyObligations,
@@ -40,6 +41,7 @@ export interface ProjectionInput {
   artifactStore?: ArtifactStore;
   artifactRefs?: Readonly<Record<string, ArtifactRef>>;
   knownCriticalExtensions: string[];
+  acceptanceEvidence?: Record<string, AcceptanceEvidence[]>;
 }
 
 export type ProjectionErrorCode =
@@ -404,6 +406,9 @@ export class ProjectionTransaction {
         tokenCount: solved.tokenCount,
         hardBudget: input.tokenBudget.hard,
         deterministic: true,
+        ...(input.acceptanceEvidence === undefined
+          ? {}
+          : { acceptanceEvidence: input.acceptanceEvidence }),
       });
       lastObligations = obligations;
       lastVerdicts = verdicts;
