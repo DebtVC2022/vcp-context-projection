@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 
 import {
   combinationHash,
   evaluateEfficiency,
   evaluateQuality,
+  issueCombinationCertificate,
   netTokenSavings,
   publishEfficiencyLevel,
+  signCombinationCertificate,
+  verifyCombinationCertificate,
 } from "../src/certification.js";
 
 const combination = {
@@ -16,6 +20,8 @@ const combination = {
   operatorVersions: ["r0@1.0.0", "r1@1.0.0"],
   modelProfiles: ["planner:model-a@2026-08", "validator:model-b@2026-08"],
   adapterVersions: ["artifact:memory@1", "state:sqlite@1"],
+  tokenizerVersions: ["model-a-tokenizer@2026-08"],
+  toolProtocolVersions: ["host-tools@1.0.0"],
 };
 
 test("certification scope changes when any complete-combination binding drifts", () => {
@@ -23,6 +29,20 @@ test("certification scope changes when any complete-combination binding drifts",
 
   assert.notEqual(
     combinationHash({ ...combination, sdkVersion: "0.1.1" }),
+    baseline,
+  );
+  assert.notEqual(
+    combinationHash({
+      ...combination,
+      tokenizerVersions: ["model-a-tokenizer@2026-09"],
+    }),
+    baseline,
+  );
+  assert.notEqual(
+    combinationHash({
+      ...combination,
+      toolProtocolVersions: ["host-tools@1.1.0"],
+    }),
     baseline,
   );
   assert.notEqual(
@@ -38,6 +58,84 @@ test("certification scope changes when any complete-combination binding drifts",
       operatorVersions: [...combination.operatorVersions].reverse(),
     }),
     baseline,
+  );
+});
+
+test("a signed combination certificate is deployment-bound and counts distinct roots", () => {
+  const rootA = generateKeyPairSync("ed25519");
+  const rootB = generateKeyPairSync("ed25519");
+  const quality = {
+    status: "certified" as const,
+    certified: true,
+    sampleCount: 20_000,
+    pairedDifference: 0,
+    lowerBound: -0.017,
+    confidenceDelta: 0.05,
+    nonInferiorityMargin: 0.02,
+    reason: "Conservative paired lower bound satisfies non-inferiority.",
+  };
+  let certificate = issueCombinationCertificate({
+    certificateId: "certificate-1",
+    deploymentId: "deployment-a",
+    combination,
+    quality,
+    qualityEvidenceDigest: "sha256:quality-evidence",
+  });
+  certificate = signCombinationCertificate(
+    certificate,
+    "root-a",
+    rootA.privateKey,
+  );
+  certificate = signCombinationCertificate(
+    certificate,
+    "root-b",
+    rootB.privateKey,
+  );
+
+  assert.deepEqual(
+    verifyCombinationCertificate(
+      certificate,
+      [
+        { rootId: "root-a", publicKey: rootA.publicKey },
+        { rootId: "root-b", publicKey: rootB.publicKey },
+      ],
+      2,
+      {
+        deploymentId: "deployment-a",
+        combinationHash: combinationHash(combination),
+      },
+    ),
+    { valid: true, verifiedRootIds: ["root-a", "root-b"] },
+  );
+  assert.equal(
+    verifyCombinationCertificate(
+      certificate,
+      [
+        { rootId: "root-a", publicKey: rootA.publicKey },
+        { rootId: "root-b", publicKey: rootB.publicKey },
+      ],
+      2,
+      {
+        deploymentId: "deployment-b",
+        combinationHash: combinationHash(combination),
+      },
+    ).valid,
+    false,
+  );
+
+  const [signature] = certificate.signatures;
+  assert.ok(signature);
+  assert.equal(
+    verifyCombinationCertificate(
+      { ...certificate, signatures: [signature, signature] },
+      [{ rootId: "root-a", publicKey: rootA.publicKey }],
+      2,
+      {
+        deploymentId: "deployment-a",
+        combinationHash: combinationHash(combination),
+      },
+    ).valid,
+    false,
   );
 });
 

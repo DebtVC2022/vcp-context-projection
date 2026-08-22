@@ -2,7 +2,7 @@
 source: "package.json"
 core_kind: "code_project_core"
 file_type: "json"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,8 +14,8 @@ tags:
 - Source file: [[package.json|package.json]]
 - Folder index: [[资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 1.63 KB
-- Modified: 2026-08-22T10:14:10
+- Size: 1.67 KB
+- Modified: 2026-08-22T11:00:54
 
 ## Summary
 - JSON object with 17 top-level keys.
@@ -28,8 +28,8 @@ tags:
 - [[CHANGELOG|CHANGELOG.md]] - same folder
 - [[tsconfig.test.json.core|tsconfig.test.json]] - same folder
 - [[README|README.md]] - same folder
+- [[LICENSE.core|LICENSE.core.md]] - same folder
 - [[tsconfig.json.core|tsconfig.json]] - same folder
-- [[05-多Agent状态与副作用边界|05-多Agent状态与副作用边界.md]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core
@@ -60,7 +60,7 @@ tags:
     "dist/src",
     "dist/examples",
     "docs/api.md",
-    "schemas",
+    "schemas/vcp-protocol.schema.json",
     "README.md",
     "LICENSE",
     "COMMERCIAL-LICENSE.md",
@@ -77,8 +77,7 @@ tags:
     "prepare": "npm run build",
     "prepack": "npm run build"
   },
-  "keywords": [
-    "agent",
+  "keyw
 ```
 
 ## Processing notes

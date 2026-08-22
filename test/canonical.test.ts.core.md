@@ -2,7 +2,7 @@
 source: "test/canonical.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -28,9 +28,9 @@ tags:
 - [[test/policy.test.ts.core|policy.test.ts.core.md]] - same folder
 - [[test/audit.test.ts.core|audit.test.ts]] - same folder
 - [[test/certification.test.ts.core|certification.test.ts]] - same folder
+- [[test/schema.test.ts.core|schema.test.ts]] - same folder
 - [[test/solver.test.ts.core|solver.test.ts]] - same folder
 - [[test/projection.test.ts.core|projection.test.ts]] - same folder
-- [[test/audit.test.ts.core|audit.test.ts.core.md]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core

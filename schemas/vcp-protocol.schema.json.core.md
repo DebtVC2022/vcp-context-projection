@@ -2,7 +2,7 @@
 source: "schemas/vcp-protocol.schema.json"
 core_kind: "code_project_core"
 file_type: "json"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,8 +14,8 @@ tags:
 - Source file: [[schemas/vcp-protocol.schema.json|vcp-protocol.schema.json]]
 - Folder index: [[schemas/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 7.76 KB
-- Modified: 2026-08-22T10:17:10
+- Size: 12.04 KB
+- Modified: 2026-08-22T11:02:50
 
 ## Summary
 - JSON object with 5 top-level keys.
@@ -50,40 +50,47 @@ tags:
       "type": "string",
       "pattern": "^sha256:[a-f0-9]{64}$"
     },
+    "JsonValue": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        }
+      ]
+    },
+    "RiskLevel": {
+      "enum": [
+        "RAW",
+        "R0",
+        "R1",
+        "R2",
+        "R3"
+      ]
+    },
     "SourceRef": {
       "type": "object",
       "required": [
-        "sourceId",
-        "digest"
-      ],
-      "properties": {
-        "sourceId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "digest": {
-          "$ref": "#/$defs/Sha256Digest"
-        },
-        "byteStart": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "byteEnd": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "applicability": true
-      },
-      "additionalProperties": false
-    },
-    "ContextUnit": {
-      "type": "object",
-      "required": [
-        "unitId",
-        "kind",
-        "authority",
-        "trust",
-        "provenance"
+        "sourceI
 ```
 
 ## Processing notes

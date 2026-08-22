@@ -1,4 +1,14 @@
-import { canonicalDigest } from "./canonical.js";
+import {
+  sign as signBytes,
+  verify as verifyBytes,
+  type KeyObject,
+} from "node:crypto";
+
+import { canonicalDigest, canonicalJson } from "./canonical.js";
+import type {
+  PolicyTrustRoot,
+  SignatureVerification,
+} from "./policy.js";
 
 export interface CertificationCombination {
   sdkVersion: string;
@@ -7,6 +17,38 @@ export interface CertificationCombination {
   operatorVersions: string[];
   modelProfiles: string[];
   adapterVersions: string[];
+  tokenizerVersions: string[];
+  toolProtocolVersions: string[];
+}
+
+export interface CertificateSignature {
+  rootId: string;
+  algorithm: "Ed25519";
+  signature: string;
+}
+
+export interface CombinationCertificate {
+  schemaVersion: "1.0";
+  certificateId: string;
+  deploymentId: string;
+  combinationHash: string;
+  policyHash: string;
+  qualityEvidenceDigest: string;
+  qualityStatus: "certified";
+  signatures: CertificateSignature[];
+}
+
+export interface CombinationCertificateInput {
+  certificateId: string;
+  deploymentId: string;
+  combination: CertificationCombination;
+  quality: QualityEvaluation;
+  qualityEvidenceDigest: string;
+}
+
+export interface CombinationCertificateExpectation {
+  deploymentId: string;
+  combinationHash: string;
 }
 
 export interface QualitySample {
@@ -61,6 +103,7 @@ export type EfficiencyPublication =
 
 export type CertificationErrorCode =
   | "DUPLICATE_TASK"
+  | "INVALID_CERTIFICATE"
   | "INVALID_COMBINATION"
   | "INVALID_OPTIONS"
   | "INVALID_TOKEN_MEASUREMENT";
@@ -83,6 +126,18 @@ function normalizedStrings(values: string[]): string[] {
   return [...values].sort(compareText);
 }
 
+function duplicates(values: string[]): string[] {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const value of values) {
+    if (seen.has(value)) {
+      repeated.add(value);
+    }
+    seen.add(value);
+  }
+  return [...repeated].sort(compareText);
+}
+
 export function combinationHash(
   combination: CertificationCombination,
 ): string {
@@ -92,7 +147,9 @@ export function combinationHash(
     combination.policyHash.length === 0 ||
     combination.operatorVersions.some((value) => value.length === 0) ||
     combination.modelProfiles.some((value) => value.length === 0) ||
-    combination.adapterVersions.some((value) => value.length === 0)
+    combination.adapterVersions.some((value) => value.length === 0) ||
+    combination.tokenizerVersions.some((value) => value.length === 0) ||
+    combination.toolProtocolVersions.some((value) => value.length === 0)
   ) {
     throw new CertificationError(
       "INVALID_COMBINATION",
@@ -106,7 +163,202 @@ export function combinationHash(
     operatorVersions: normalizedStrings(combination.operatorVersions),
     modelProfiles: normalizedStrings(combination.modelProfiles),
     adapterVersions: normalizedStrings(combination.adapterVersions),
+    tokenizerVersions: normalizedStrings(combination.tokenizerVersions),
+    toolProtocolVersions: normalizedStrings(
+      combination.toolProtocolVersions,
+    ),
   });
+}
+
+function canonicalCertificatePayload(
+  certificate: CombinationCertificate,
+): string {
+  return canonicalJson({
+    schemaVersion: certificate.schemaVersion,
+    certificateId: certificate.certificateId,
+    deploymentId: certificate.deploymentId,
+    combinationHash: certificate.combinationHash,
+    policyHash: certificate.policyHash,
+    qualityEvidenceDigest: certificate.qualityEvidenceDigest,
+    qualityStatus: certificate.qualityStatus,
+  });
+}
+
+function certificateShapeError(
+  certificate: CombinationCertificate,
+): string | undefined {
+  const allowedCertificateFields = new Set([
+    "certificateId",
+    "combinationHash",
+    "deploymentId",
+    "policyHash",
+    "qualityEvidenceDigest",
+    "qualityStatus",
+    "schemaVersion",
+    "signatures",
+  ]);
+  const unknownCertificateFields = Object.keys(certificate).filter(
+    (field) => !allowedCertificateFields.has(field),
+  );
+  const allowedSignatureFields = new Set([
+    "algorithm",
+    "rootId",
+    "signature",
+  ]);
+  const unknownSignatureFields = certificate.signatures.flatMap((signature) =>
+    Object.keys(signature).filter(
+      (field) => !allowedSignatureFields.has(field),
+    ),
+  );
+  if (
+    unknownCertificateFields.length > 0 ||
+    unknownSignatureFields.length > 0 ||
+    certificate.schemaVersion !== "1.0" ||
+    certificate.certificateId.length === 0 ||
+    certificate.deploymentId.length === 0 ||
+    certificate.combinationHash.length === 0 ||
+    certificate.policyHash.length === 0 ||
+    certificate.qualityEvidenceDigest.length === 0 ||
+    certificate.qualityStatus !== "certified"
+  ) {
+    return "Combination certificate has an invalid or unknown field.";
+  }
+  return undefined;
+}
+
+export function issueCombinationCertificate(
+  input: CombinationCertificateInput,
+): CombinationCertificate {
+  if (!input.quality.certified || input.quality.status !== "certified") {
+    throw new CertificationError(
+      "INVALID_CERTIFICATE",
+      "A combination certificate requires certified quality evidence.",
+    );
+  }
+  const certificate: CombinationCertificate = {
+    schemaVersion: "1.0",
+    certificateId: input.certificateId,
+    deploymentId: input.deploymentId,
+    combinationHash: combinationHash(input.combination),
+    policyHash: input.combination.policyHash,
+    qualityEvidenceDigest: input.qualityEvidenceDigest,
+    qualityStatus: "certified",
+    signatures: [],
+  };
+  const error = certificateShapeError(certificate);
+  if (error !== undefined) {
+    throw new CertificationError("INVALID_CERTIFICATE", error);
+  }
+  return certificate;
+}
+
+export function signCombinationCertificate(
+  certificate: CombinationCertificate,
+  rootId: string,
+  privateKey: KeyObject,
+): CombinationCertificate {
+  const error = certificateShapeError(certificate);
+  if (error !== undefined || rootId.length === 0) {
+    throw new CertificationError(
+      "INVALID_CERTIFICATE",
+      error ?? "Certificate signature root ID cannot be empty.",
+    );
+  }
+  const signature = signBytes(
+    null,
+    Buffer.from(canonicalCertificatePayload(certificate), "utf8"),
+    privateKey,
+  ).toString("base64");
+  const signedByRoot: CertificateSignature = {
+    rootId,
+    algorithm: "Ed25519",
+    signature,
+  };
+  return {
+    ...certificate,
+    signatures: [
+      ...certificate.signatures.filter((item) => item.rootId !== rootId),
+      signedByRoot,
+    ].sort((left, right) => compareText(left.rootId, right.rootId)),
+  };
+}
+
+export function verifyCombinationCertificate(
+  certificate: CombinationCertificate,
+  trustedRoots: PolicyTrustRoot[],
+  requiredSignatures: number,
+  expected: CombinationCertificateExpectation,
+): SignatureVerification {
+  const shapeError = certificateShapeError(certificate);
+  if (shapeError !== undefined) {
+    return { valid: false, verifiedRootIds: [], reason: shapeError };
+  }
+  if (
+    certificate.deploymentId !== expected.deploymentId ||
+    certificate.combinationHash !== expected.combinationHash
+  ) {
+    return {
+      valid: false,
+      verifiedRootIds: [],
+      reason: "Combination certificate does not match this deployment.",
+    };
+  }
+  if (!Number.isInteger(requiredSignatures) || requiredSignatures <= 0) {
+    return {
+      valid: false,
+      verifiedRootIds: [],
+      reason: "Signature threshold must be a positive integer.",
+    };
+  }
+  if (duplicates(trustedRoots.map((root) => root.rootId)).length > 0) {
+    return {
+      valid: false,
+      verifiedRootIds: [],
+      reason: "Trusted root IDs must be unique.",
+    };
+  }
+  const trusted = new Map(trustedRoots.map((root) => [root.rootId, root]));
+  const payload = Buffer.from(canonicalCertificatePayload(certificate), "utf8");
+  const verified = new Set<string>();
+  for (const signature of [...certificate.signatures].sort((left, right) =>
+    compareText(left.rootId, right.rootId),
+  )) {
+    const root = trusted.get(signature.rootId);
+    if (
+      root === undefined ||
+      signature.algorithm !== "Ed25519" ||
+      verified.has(root.rootId)
+    ) {
+      continue;
+    }
+    try {
+      if (
+        verifyBytes(
+          null,
+          payload,
+          root.publicKey,
+          Buffer.from(signature.signature, "base64"),
+        )
+      ) {
+        verified.add(root.rootId);
+      }
+    } catch {
+      // Invalid encodings or key material are verification failures.
+    }
+  }
+  const verifiedRootIds = [...verified].sort(compareText);
+  if (verifiedRootIds.length < requiredSignatures) {
+    return {
+      valid: false,
+      verifiedRootIds,
+      reason:
+        "Verified certificate signature threshold was not met: " +
+        verifiedRootIds.length +
+        "/" +
+        requiredSignatures,
+    };
+  }
+  return { valid: true, verifiedRootIds };
 }
 
 export function evaluateQuality(

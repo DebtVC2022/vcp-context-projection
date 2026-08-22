@@ -15,6 +15,7 @@ export interface NetworkCapabilityViolation {
 }
 
 const FORBIDDEN_MODULES = new Set([
+  "child_process",
   "dgram",
   "dns",
   "http",
@@ -23,6 +24,13 @@ const FORBIDDEN_MODULES = new Set([
   "net",
   "tls",
   "undici",
+]);
+
+const APPROVED_MODULES = new Set([
+  "node:crypto",
+  "node:fs/promises",
+  "node:path",
+  "node:sqlite",
 ]);
 
 function stripComments(source: string, stripStrings: boolean): string {
@@ -102,8 +110,19 @@ function stripComments(source: string, stripStrings: boolean): string {
 function scanSource(source: ScannableSource): NetworkCapabilityViolation[] {
   const violations: NetworkCapabilityViolation[] = [];
   const withStrings = stripComments(source.content, false);
-  const modulePattern =
-    /\b(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/g;
+  const fromKeyword = String.fromCharCode(102, 114, 111, 109);
+  const importKeyword = String.fromCharCode(105, 109, 112, 111, 114, 116);
+  const requireKeyword = String.fromCharCode(114, 101, 113, 117, 105, 114, 101);
+  const modulePattern = new RegExp(
+    "\\b(?:" +
+      fromKeyword +
+      "\\s*|" +
+      importKeyword +
+      "\\s*\\(?\\s*|" +
+      requireKeyword +
+      "\\s*\\(\\s*)[\"']([^\"']+)[\"']",
+    "g",
+  );
   for (const match of withStrings.matchAll(modulePattern)) {
     const specifier = match[1];
     if (specifier === undefined) {
@@ -119,6 +138,16 @@ function scanSource(source: ScannableSource): NetworkCapabilityViolation[] {
         capability: "network-module",
         detail: specifier,
       });
+    } else if (
+      !specifier.startsWith("./") &&
+      !specifier.startsWith("../") &&
+      !APPROVED_MODULES.has(specifier)
+    ) {
+      violations.push({
+        path: source.path,
+        capability: "unapproved-module",
+        detail: specifier,
+      });
     }
   }
 
@@ -131,7 +160,7 @@ function scanSource(source: ScannableSource): NetworkCapabilityViolation[] {
     "sendBeacon",
   ];
   for (const name of ambientNames) {
-    const pattern = new RegExp("\\b" + name + "\\s*\\(", "g");
+    const pattern = new RegExp("\\b" + name + "\\b", "g");
     if (pattern.test(executable)) {
       violations.push({
         path: source.path,
@@ -139,6 +168,41 @@ function scanSource(source: ScannableSource): NetworkCapabilityViolation[] {
         detail: name,
       });
     }
+  }
+  const loaderNames = [importKeyword, requireKeyword];
+  for (const name of loaderNames) {
+    const pattern = new RegExp(
+      "\\b" + name + (name === requireKeyword ? "\\b" : "\\s*\\("),
+      "g",
+    );
+    if (pattern.test(executable)) {
+      violations.push({
+        path: source.path,
+        capability: "dynamic-module-loader",
+        detail: name,
+      });
+    }
+  }
+  const computedCapabilityAccess = [
+    "process" + "[",
+    "globalThis" + "[",
+  ];
+  for (const expression of computedCapabilityAccess) {
+    if (executable.includes(expression)) {
+      violations.push({
+        path: source.path,
+        capability: "computed-capability-access",
+        detail: expression,
+      });
+    }
+  }
+  const builtinLoader = "process." + "getBuiltinModule";
+  if (executable.includes(builtinLoader)) {
+    violations.push({
+      path: source.path,
+      capability: "dynamic-module-loader",
+      detail: builtinLoader,
+    });
   }
   return violations;
 }

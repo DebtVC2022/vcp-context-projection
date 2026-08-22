@@ -41,9 +41,9 @@ VCP 是进程内 SDK。它生成上下文和证据对象，但不调用模型、
 | R0 | `exactDedupe` | 结构和精确等价 |
 | R1 | `offloadArtifact` | Artifact 字节恢复与完整性 |
 | R2 | `extractSpan` | UTF-8 来源跨度 |
-| R3 | 无内置实现 | 仅允许宿主扩展，生成内容保持非权威 |
+| R3 | 无内置实现，事务失败关闭 | 首版不接受生成式候选 |
 
-无证明的自定义算子不能自行宣称更低风险。最终 `attestation.outputDigest` 必须匹配确定性规范编码后的输出。
+无证明的自定义算子不能自行宣称更低风险。首版事务只接受内置 RAW/R0/R1/R2 算子，并独立重算输入摘要、输出语义与恢复/跨度条件；候选自报的证明或风险标签不能授权自身。
 
 ### ArtifactStore
 
@@ -54,11 +54,11 @@ VCP 是进程内 SDK。它生成上下文和证据对象，但不调用模型、
 - `stat` 在投影和状态提交前验证可恢复性。
 - `listGcCandidates` 只生成候选；SDK 不自动删除任何 Artifact。
 
-协议顺序是 Artifact 先落盘，包含该引用的状态 CAS 后提交。
+协议顺序是 Artifact 先落盘并校验，包含该引用的状态 CAS 后提交，CAS 成功后才登记引用存活关系。失败 CAS 不会留下虚假引用；提交后引用登记失败会抛出必须对账的 `REFERENCE_TRACKING_FAILED`。
 
 ### ProjectionTransaction
 
-`ProjectionTransaction.run(input)` 的宿主输入必须冻结：事务 ID、快照哈希、PolicyPack 哈希、完整组合哈希、候选集、预算、算子版本和已知关键扩展。
+`ProjectionTransaction.run(input)` 的宿主输入必须冻结：事务 ID、快照哈希、PolicyPack 哈希、完整组合哈希、候选集、预算、算子版本和已知关键扩展。`authorization` 必须由 `authorizeProjection` 在同一 SDK 实例中签发；伪造对象、哈希不匹配、超出策略预算、禁用风险或未认证算子版本都会失败关闭。
 
 返回联合类型：
 
@@ -77,13 +77,13 @@ type ProjectionResult =
 - 目标键从写入者基线到当前版本未变化；或
 - 当前值已等于提议值，可证明为语义幂等。
 
-其他重叠写入返回 `conflict`，不会静默覆盖。可用实现为 `MemoryStateStore` 和 `SqliteStateStore`。
+其他重叠写入返回 `conflict`，不会静默覆盖。每个已应用事件还保存完整规范 mutation 摘要；相同事件 ID 只有摘要相同才算幂等，否则返回 `EVENT_ID_COLLISION`。可用实现为 `MemoryStateStore` 和 `SqliteStateStore`。
 
 ### PolicyPack
 
-`PolicyPack` 只包含规范 JSON 数据。`validatePolicyPack` 允许策略收窄风险等级、算子和预算，但下列安全字段必须保持 `true`：指令原文、来源可达、冲突可见、Artifact 恢复、信任不升级。
+`PolicyPack` 只包含规范 JSON 数据。`validatePolicyPack` 允许策略收窄风险等级、算子、算子语义版本和预算，但下列安全字段必须保持 `true`：指令完整单元恒等、来源可达、冲突可见、Artifact 恢复、信任不升级。
 
-`signPolicyPack` 和 `verifyPolicySignatures` 使用 Ed25519，并由宿主指定可信根集合和所需签名阈值。未知关键扩展失败关闭。
+`signPolicyPack` 和 `verifyPolicySignatures` 使用 Ed25519，并由宿主指定可信根集合和所需签名阈值；阈值只按不同根 ID 计数。`authorizeProjection` 还会验证部署绑定的 `CombinationCertificate`、质量证据状态和证书多签。未知关键扩展失败关闭。
 
 ### RetrievalAdapter 与模型角色
 
@@ -94,7 +94,7 @@ type ProjectionResult =
 ### 调度、响应与副作用回执
 
 - `createDispatchReceipt` 绑定最终请求正文、模型能力档案和三份投影产物。
-- `createResponseReceipt` 按分段保存内容摘要；开放流中的完整分段可以行动，部分分段永不可行动。
+- `createResponseReceipt` 按分段保存内容摘要；整个响应流完成前任何分段都不可行动，完整流中只有标记完整且内容摘要匹配的分段可行动。
 - `createActionPermit` 检查 Agent 能力、工具声明、作用域、幂等键和外部资源版本。
 - `assertParallelPermits` 要求同一并行组、有效作用域证明和互不重叠的可执行作用域。
 - `retryDisposition` 对 `uncertain` 只返回 `reconciliation_required`。
@@ -103,7 +103,7 @@ type ProjectionResult =
 
 ## 认证与度量
 
-`combinationHash` 绑定 SDK、宿主、PolicyPack、算子、模型角色档案和适配器版本。任何一项变化都会失去原组合认证覆盖。
+`combinationHash` 绑定 SDK、宿主、PolicyPack、算子、模型角色档案、适配器、tokenizer 和工具协议版本。任何一项变化都会失去原组合认证覆盖。`issueCombinationCertificate` 只接受 certified 质量结果，`signCombinationCertificate`/`verifyCombinationCertificate` 将证书绑定到具体部署和不同信任根阈值。
 
 `evaluateQuality` 使用配对成功差异和保守 Hoeffding 下界。关键义务违规或确定性重放漂移直接拒绝；证据不足返回 `inconclusive`，绝不升级为 certified。
 
@@ -115,4 +115,4 @@ type ProjectionResult =
 
 ## JSON Schema 与扩展
 
-公开协议的 JSON Schema 位于 [`../schemas/vcp-protocol.schema.json`](../schemas/vcp-protocol.schema.json)。普通扩展可以被未知实现保留；出现在 `criticalExtensions` 的未知扩展必须失败关闭。
+公开协议的 JSON Schema 位于 [`../schemas/vcp-protocol.schema.json`](../schemas/vcp-protocol.schema.json)。安全关键嵌套对象均声明必填字段并禁止未知字段，测试使用 Draft 2020-12 验证器执行正反向夹具。普通扩展可以被未知实现保留；出现在 `criticalExtensions` 的未知扩展必须在算子运行前失败关闭，且算子不得剥离已知关键扩展。

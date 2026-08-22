@@ -2,7 +2,7 @@
 source: "test/solver.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[test/solver.test.ts|solver.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 5.53 KB
-- Modified: 2026-08-22T09:43:31
+- Size: 6.34 KB
+- Modified: 2026-08-22T10:52:56
 
 ## Summary
-- TS sample: 231 lines, 5667 chars.
+- TS sample: 255 lines, 6494 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: assert, result, component, equal, unitIds, const, test, componentId, solveProjection, choices
+- Keywords: assert, result, const, equal, component, test, unitIds, solveProjection, componentId, choices
 
 ## Related files
 - [[test/solver.test.ts.core|solver.test.ts.core.md]] - same folder
@@ -28,9 +28,9 @@ tags:
 - [[test/operators.test.ts.core|operators.test.ts]] - same folder
 - [[test/policy.test.ts.core|policy.test.ts]] - same folder
 - [[test/safety.test.ts.core|safety.test.ts]] - same folder
+- [[test/schema.test.ts.core|schema.test.ts]] - same folder
 - [[test/state.test.ts.core|state.test.ts.core.md]] - same folder
 - [[test/operators.test.ts.core|operators.test.ts.core.md]] - same folder
-- [[test/adapters.test.ts.core|adapters.test.ts]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core
@@ -39,6 +39,7 @@ tags:
 ## Content preview
 ```text
 import assert from "node:assert/strict";
+import { performance } from "node:perf_hooks";
 import test from "node:test";
 
 import { canonicalDigest } from "../src/canonical.js";
@@ -92,7 +93,6 @@ function choice(
     attestation: {
       operatorId: "test." + riskLevel.toLowerCase(),
       operatorVersion: "1.0.0",
-      inputDigest: canonicalDigest(unitIds),
 ```
 
 ## Processing notes

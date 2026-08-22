@@ -2,7 +2,7 @@
 source: "src/networkless.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[src/networkless.ts|networkless.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 4.15 KB
-- Modified: 2026-08-22T10:03:22
+- Size: 5.79 KB
+- Modified: 2026-08-22T10:59:05
 
 ## Summary
-- TS sample: 170 lines, 4253 chars.
+- TS sample: 234 lines, 5931 chars.
 - Opening: export interface ScannableSource {
-- Keywords: current, const, index, output, state, string, path, source, continue, violations
+- Keywords: const, path, current, source, index, output, state, string, capability, violations
 
 ## Related files
 - [[src/networkless.ts.core|networkless.ts.core.md]] - same folder
@@ -55,6 +55,7 @@ export interface NetworkCapabilityViolation {
 }
 
 const FORBIDDEN_MODULES = new Set([
+  "child_process",
   "dgram",
   "dns",
   "http",
@@ -63,6 +64,13 @@ const FORBIDDEN_MODULES = new Set([
   "net",
   "tls",
   "undici",
+]);
+
+const APPROVED_MODULES = new Set([
+  "node:crypto",
+  "node:fs/promises",
+  "node:path",
+  "node:sqlite",
 ]);
 
 function stripComments(source: string, stripStrings: boolean): string {
@@ -90,12 +98,7 @@ function stripComments(source: string, stripStrings: boolean): string {
     }
     if (state === "block-comment") {
       if (current === "*" && next === "/") {
-        output += "  ";
-        index += 2;
-        state = "normal";
-      } else {
-        output += current === "\n" ? "\n" : " ";
-        index
+        output +=
 ```
 
 ## Processing notes

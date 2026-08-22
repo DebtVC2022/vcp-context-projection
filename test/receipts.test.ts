@@ -57,7 +57,7 @@ test("dispatch receipt binds the exact final request and model profile", () => {
   );
 });
 
-test("partial stream segments are never actionable but finalized segments can act", () => {
+test("an open stream is never actionable even when one segment looks complete", () => {
   const response = createResponseReceipt(dispatch(), {
     responseId: "response-1",
     streamState: "open",
@@ -67,12 +67,15 @@ test("partial stream segments are never actionable but finalized segments can ac
     ],
   });
 
-  assert.doesNotThrow(() =>
-    assertActionableResponse(
-      response,
-      "segment-complete",
-      "Write file A.",
-    ),
+  assert.throws(
+    () =>
+      assertActionableResponse(
+        response,
+        "segment-complete",
+        "Write file A.",
+      ),
+    (error: unknown) =>
+      error instanceof ReceiptError && error.code === "PARTIAL_RESPONSE",
   );
   assert.throws(
     () =>
@@ -83,6 +86,34 @@ test("partial stream segments are never actionable but finalized segments can ac
       ),
     (error: unknown) =>
       error instanceof ReceiptError && error.code === "PARTIAL_RESPONSE",
+  );
+  assert.throws(
+    () =>
+      assertActionableResponse(
+        response,
+        "segment-complete",
+        "Write file B.",
+      ),
+    (error: unknown) =>
+      error instanceof ReceiptError && error.code === "PARTIAL_RESPONSE",
+  );
+});
+
+test("a complete stream with a complete receipt-bound segment is actionable", () => {
+  const response = createResponseReceipt(dispatch(), {
+    responseId: "response-complete",
+    streamState: "complete",
+    segments: [
+      { segmentId: "segment-complete", text: "Write file A.", complete: true },
+    ],
+  });
+
+  assert.doesNotThrow(() =>
+    assertActionableResponse(
+      response,
+      "segment-complete",
+      "Write file A.",
+    ),
   );
   assert.throws(
     () =>

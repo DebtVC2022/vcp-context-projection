@@ -1,5 +1,6 @@
 export * from "./adapters.js";
 export * from "./artifacts.js";
+export * from "./authorization.js";
 export * from "./audit.js";
 export * from "./canonical.js";
 export * from "./certification.js";

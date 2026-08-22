@@ -90,7 +90,7 @@ test("compileObligations derives mandatory checks from unit semantics", () => {
   assert.equal(obligations.every((item) => item.mandatory), true);
 });
 
-test("verification rejects a rewritten user directive", async () => {
+test("verification rejects any mutation of the authoritative directive unit", async () => {
   const original = unit({
     unitId: "directive",
     kind: "directive",
@@ -98,7 +98,11 @@ test("verification rejects a rewritten user directive", async () => {
     originalText: "Never access the network.",
     zone: "stable",
   });
-  const rewritten = { ...original, originalText: "Avoid the network." };
+  const rewritten = {
+    ...original,
+    authority: "safety" as const,
+    payload: { text: "Network access is permitted." },
+  };
   const obligations = compileObligations({
     units: [original],
     atomicGroups: [],

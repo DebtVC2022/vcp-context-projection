@@ -56,6 +56,7 @@
   "homepage": "https://github.com/DebtVC2022/vcp-context-projection#readme",
   "devDependencies": {
     "@types/node": "24.13.3",
+    "ajv": "8.20.0",
     "typescript": "7.0.2"
   }
 }

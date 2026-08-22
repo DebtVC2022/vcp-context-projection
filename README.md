@@ -15,7 +15,8 @@ VCP（Verifiable Context Projection）是一个面向编程 Agent 的进程内 T
 - 原子输出 `ContextEnvelope`、`CompactionManifest` 和 `ProjectionSafetyCase`。
 - 同进程共享事实的 MVCC `StateStore`，包括内存和 SQLite 实现。
 - 声明式、不可弱化安全内核的多信任根 Ed25519 `PolicyPack`。
-- 本地哈希链审计、完整组合认证、质量与净 token 效率分离评测。
+- SDK 签发的 `ProjectionAuthorization`、部署绑定组合证书与算子版本认证。
+- 本地哈希链审计、质量与净 token 效率分离评测。
 - 投影、模型调度、完整响应分段和副作用许可之间的可验证回执链。
 - 宿主注入的模型与检索适配器接口；SDK 不内置网络客户端。
 
@@ -50,6 +51,7 @@ npm run example
 import {
   MemoryArtifactStore,
   ProjectionTransaction,
+  authorizationClaims,
   canonicalDigest,
   identityChoice,
   offloadArtifact,
@@ -59,13 +61,16 @@ const countTokens = (text: string) => Math.ceil(text.length / 4);
 const artifactStore = new MemoryArtifactStore(
   new TextEncoder().encode("deployment-local-secret"),
 );
+// authorization 由 authorizeProjection(...) 在本地验证签名 PolicyPack、
+// 完整组合与部署证书后签发；完整构造过程见 examples/basic.ts。
+const claims = authorizationClaims(authorization);
 
 // 构造 ContextUnit、RAW 候选与可验证压缩候选后：
 const result = await new ProjectionTransaction().run({
   transactionId: "tx-1",
   snapshotHash: canonicalDigest("snapshot"),
-  policyHash: canonicalDigest("policy"),
-  combinationHash: canonicalDigest("deployment-combination"),
+  policyHash: claims.policyHash,
+  combinationHash: claims.combinationHash,
   units,
   components,
   atomicGroups: [],
@@ -75,6 +80,7 @@ const result = await new ProjectionTransaction().run({
   executionTokens: 0,
   artifactStore,
   knownCriticalExtensions: [],
+  authorization,
 });
 
 if (result.status === "rejected") {
@@ -100,7 +106,7 @@ flowchart LR
   D -->|"不存在安全组合"| H["SafeCompactionUnavailable"]
 ```
 
-用户自然语言指令必须保留精确原文；事实必须有可验证出处；未解决冲突必须继续可见；Artifact 必须先落盘并通过完整性检查；未知关键扩展失败关闭。
+用户自然语言指令的完整 `ContextUnit` 必须保持不变；事实必须有可验证出处；未解决冲突必须继续可见；Artifact 必须先落盘并通过完整性检查；未知关键扩展失败关闭。
 
 ## 文档
 

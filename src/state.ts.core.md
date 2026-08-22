@@ -2,7 +2,7 @@
 source: "src/state.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[src/state.ts|state.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 13.14 KB
-- Modified: 2026-08-22T10:19:30
+- Size: 14.45 KB
+- Modified: 2026-08-22T10:55:08
 
 ## Summary
-- TS sample: 477 lines, 13457 chars.
+- TS sample: 522 lines, 14796 chars.
 - Opening: import { DatabaseSync } from "node:sqlite";
-- Keywords: mutation, version, mutations, const, string, eventId, current, snapshot, artifactRef, undefined
+- Keywords: mutation, version, mutations, const, string, eventId, current, undefined, snapshot, artifactRef
 
 ## Related files
 - [[src/state.ts.core|state.ts.core.md]] - same folder
@@ -28,9 +28,9 @@ tags:
 - [[src/safety.ts.core|safety.ts.core.md]] - same folder
 - [[src/safety.ts.core|safety.ts]] - same folder
 - [[src/solver.ts.core|solver.ts]] - same folder
+- [[src/authorization.ts.core|authorization.ts]] - same folder
 - [[src/certification.ts.core|certification.ts]] - same folder
 - [[src/solver.ts.core|solver.ts.core.md]] - same folder
-- [[src/certification.ts.core|certification.ts.core.md]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core
@@ -61,6 +61,7 @@ export interface StateSnapshot {
   version: number;
   facts: Record<string, FactRecord>;
   appliedEventIds: string[];
+  appliedEventDigests: Record<string, string>;
 }
 
 export interface FactMutation {
@@ -93,9 +94,7 @@ export interface StoreCommitConflict {
   currentVersion: number;
 }
 
-export type StoreCommitResult = StoreCommitSuccess | StoreCommitConflict;
-
-export interface StateStore {
+export type StoreCommitResult = StoreCommitSuccess | StoreCo
 ```
 
 ## Processing notes

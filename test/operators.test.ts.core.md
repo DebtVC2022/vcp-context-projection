@@ -2,7 +2,7 @@
 source: "test/operators.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[test/operators.test.ts|operators.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 3.96 KB
-- Modified: 2026-08-22T09:37:52
+- Size: 4.58 KB
+- Modified: 2026-08-22T10:40:04
 
 ## Summary
-- TS sample: 135 lines, 4042 chars.
+- TS sample: 158 lines, 4671 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: const, assert, directive, choice, textUnit, error, test, equal, source, tokenCount
+- Keywords: const, assert, directive, choice, textUnit, source, test, error, tokenCount, equal
 
 ## Related files
 - [[test/operators.test.ts.core|operators.test.ts.core.md]] - same folder
@@ -29,8 +29,8 @@ tags:
 - [[test/adapters.test.ts.core|adapters.test.ts]] - same folder
 - [[test/artifacts.test.ts.core|artifacts.test.ts]] - same folder
 - [[test/solver.test.ts.core|solver.test.ts]] - same folder
+- [[test/authorization.test.ts.core|authorization.test.ts]] - same folder
 - [[test/certification.test.ts.core|certification.test.ts]] - same folder
-- [[test/integration.test.ts.core|integration.test.ts.core.md]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core

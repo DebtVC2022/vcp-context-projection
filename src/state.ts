@@ -21,6 +21,7 @@ export interface StateSnapshot {
   version: number;
   facts: Record<string, FactRecord>;
   appliedEventIds: string[];
+  appliedEventDigests: Record<string, string>;
 }
 
 export interface FactMutation {
@@ -74,7 +75,7 @@ export type StateCommitResult =
     }
   | {
       status: "rejected";
-      code: "ARTIFACT_NOT_DURABLE";
+      code: "ARTIFACT_NOT_DURABLE" | "EVENT_ID_COLLISION";
       eventId: string;
     };
 
@@ -84,6 +85,7 @@ export type StateErrorCode =
   | "EMPTY_COMMIT"
   | "INCONSISTENT_BASE_VERSION"
   | "INVALID_MUTATION"
+  | "REFERENCE_TRACKING_FAILED"
   | "UNKNOWN_VERSION";
 
 export class StateError extends Error {
@@ -101,7 +103,12 @@ function compareText(left: string, right: string): number {
 }
 
 function initialSnapshot(): StateSnapshot {
-  return { version: 0, facts: {}, appliedEventIds: [] };
+  return {
+    version: 0,
+    facts: {},
+    appliedEventIds: [],
+    appliedEventDigests: {},
+  };
 }
 
 function cloneSnapshot(snapshot: StateSnapshot): StateSnapshot {
@@ -172,6 +179,7 @@ function applyMutations(
         : { artifactRef: mutation.artifactRef }),
     };
     next.appliedEventIds.push(mutation.eventId);
+    next.appliedEventDigests[mutation.eventId] = eventDigest(mutation);
   }
   next.appliedEventIds.sort(compareText);
   return cloneSnapshot(next);
@@ -344,6 +352,10 @@ function mutationDigest(mutation: FactMutation): string {
   });
 }
 
+function eventDigest(mutation: FactMutation): string {
+  return canonicalDigest(mutation);
+}
+
 function conflictDetails(
   current: StateSnapshot,
   mutations: FactMutation[],
@@ -376,6 +388,25 @@ export class StateCoordinator {
     this.#artifacts = artifacts;
   }
 
+  async #markCommittedArtifacts(mutations: FactMutation[]): Promise<void> {
+    if (this.#artifacts === undefined) {
+      return;
+    }
+    try {
+      for (const mutation of mutations) {
+        if (mutation.artifactRef !== undefined) {
+          await this.#artifacts.markReferenced(mutation.artifactRef, true);
+        }
+      }
+    } catch (error) {
+      throw new StateError(
+        "REFERENCE_TRACKING_FAILED",
+        "State committed, but Artifact reference tracking must be reconciled: " +
+          (error instanceof Error ? error.message : "unknown failure"),
+      );
+    }
+  }
+
   async commit(mutations: FactMutation[]): Promise<StateCommitResult> {
     validateMutations(mutations);
     const baseVersion = mutations[0]?.baseVersion;
@@ -386,7 +417,21 @@ export class StateCoordinator {
     while (true) {
       const current = await this.#store.readSnapshot();
       const applied = new Set(current.appliedEventIds);
+      for (const mutation of mutations) {
+        const recordedDigest = current.appliedEventDigests[mutation.eventId];
+        if (
+          recordedDigest !== undefined &&
+          recordedDigest !== eventDigest(mutation)
+        ) {
+          return {
+            status: "rejected",
+            code: "EVENT_ID_COLLISION",
+            eventId: mutation.eventId,
+          };
+        }
+      }
       if (mutations.every((mutation) => applied.has(mutation.eventId))) {
+        await this.#markCommittedArtifacts(mutations);
         return { status: "idempotent", snapshot: current };
       }
       if (mutations.some((mutation) => applied.has(mutation.eventId))) {
@@ -455,7 +500,6 @@ export class StateCoordinator {
               eventId: mutation.eventId,
             };
           }
-          await this.#artifacts.markReferenced(mutation.artifactRef, true);
         } catch {
           return {
             status: "rejected",
@@ -470,6 +514,7 @@ export class StateCoordinator {
         mutations,
       );
       if (result.committed) {
+        await this.#markCommittedArtifacts(mutations);
         return { status: "committed", snapshot: result.snapshot };
       }
     }

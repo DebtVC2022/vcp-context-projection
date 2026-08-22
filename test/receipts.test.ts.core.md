@@ -2,7 +2,7 @@
 source: "test/receipts.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[test/receipts.test.ts|receipts.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 5.94 KB
-- Modified: 2026-08-22T10:00:05
+- Size: 6.73 KB
+- Modified: 2026-08-22T10:38:46
 
 ## Summary
-- TS sample: 216 lines, 6085 chars.
+- TS sample: 247 lines, 6887 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: assert, error, permit, response, const, canonicalDigest, segment, complete, repo, equal
+- Keywords: error, assert, complete, response, segment, permit, const, Write, canonicalDigest, repo
 
 ## Related files
 - [[test/receipts.test.ts.core|receipts.test.ts.core.md]] - same folder

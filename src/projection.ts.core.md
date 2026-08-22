@@ -2,7 +2,7 @@
 source: "src/projection.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[src/projection.ts|projection.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 16.31 KB
-- Modified: 2026-08-22T10:16:05
+- Size: 25.76 KB
+- Modified: 2026-08-22T10:52:13
 
 ## Summary
-- TS sample: 540 lines, 16703 chars.
+- TS sample: 876 lines, 26381 chars.
 - Opening: import type { ArtifactStore } from "./artifacts.js";
-- Keywords: input, choice, const, unit, string, choices, outputUnits, solved, unitId, function
+- Keywords: const, choice, input, unit, output, source, string, unitId, undefined, function
 
 ## Related files
 - [[src/projection.ts.core|projection.ts.core.md]] - same folder
@@ -30,7 +30,7 @@ tags:
 - [[src/certification.ts.core|certification.ts.core.md]] - same folder
 - [[src/policy.ts.core|policy.ts.core.md]] - same folder
 - [[src/receipts.ts.core|receipts.ts]] - same folder
-- [[src/receipts.ts.core|receipts.ts.core.md]] - same folder
+- [[src/authorization.ts.core|authorization.ts]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core
@@ -39,6 +39,12 @@ tags:
 ## Content preview
 ```text
 import type { ArtifactStore } from "./artifacts.js";
+import {
+  AuthorizationError,
+  authorizationClaims,
+  type ProjectionAuthorization,
+  type ProjectionAuthorizationClaims,
+} from "./authorization.js";
 import { canonicalDigest } from "./canonical.js";
 import type {
   ArtifactRef,
@@ -79,13 +85,7 @@ export interface ProjectionInput {
   inputTokens: number;
   executionTokens: number;
   artifactStore?: ArtifactStore;
-  artifactRefs?: Readonly<Record<string, ArtifactRef>>;
-  knownCriticalExtensions: string[];
-  acceptanceEvidence?: Record<string, AcceptanceEvidence[]>;
-}
-
-export type ProjectionErrorCode =
-  | "DUPL
+  artifactRefs?: Readonly<Record<string, Artifa
 ```
 
 ## Processing notes

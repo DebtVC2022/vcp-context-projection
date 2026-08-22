@@ -2,7 +2,7 @@
 source: "src/receipts.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[src/receipts.ts|receipts.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 10.28 KB
-- Modified: 2026-08-22T10:01:21
+- Size: 10.44 KB
+- Modified: 2026-08-22T10:38:29
 
 ## Summary
-- TS sample: 384 lines, 10524 chars.
+- TS sample: 390 lines, 10687 chars.
 - Opening: import { canonicalDigest } from "./canonical.js";
-- Keywords: string, input, segment, export, const, ReceiptError, core, throw, receiptId, receipt
+- Keywords: string, input, segment, export, const, ReceiptError, core, throw, receipt, receiptId
 
 ## Related files
 - [[src/receipts.ts.core|receipts.ts.core.md]] - same folder

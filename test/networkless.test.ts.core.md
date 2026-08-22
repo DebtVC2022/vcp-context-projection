@@ -2,7 +2,7 @@
 source: "test/networkless.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[test/networkless.test.ts|networkless.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 1.72 KB
-- Modified: 2026-08-22T10:02:22
+- Size: 3.25 KB
+- Modified: 2026-08-22T10:56:20
 
 ## Summary
-- TS sample: 59 lines, 1759 chars.
+- TS sample: 108 lines, 3329 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: node, const, assert, test, https, example, invalid, scanNetworkCapabilities, content, violations
+- Keywords: node, const, content, assert, https, test, scanNetworkCapabilities, path, example, invalid
 
 ## Related files
 - [[test/networkless.test.ts.core|networkless.test.ts.core.md]] - same folder

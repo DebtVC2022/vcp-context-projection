@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   MemoryArtifactStore,
   ProjectionTransaction,
+  authorizationClaims,
   canonicalDigest,
   canonicalJson,
   exactDedupe,
@@ -13,6 +14,7 @@ import {
   type ContextUnit,
   type ProjectionComponent,
 } from "../src/index.js";
+import { createTestAuthorization } from "./support/authorization.js";
 
 function countTokens(text: string): number {
   return Math.ceil(text.length / 4);
@@ -51,6 +53,8 @@ function component(
 }
 
 test("public API completes a local non-destructive projection and replay", async () => {
+  const authorization = createTestAuthorization();
+  const claims = authorizationClaims(authorization);
   const artifacts = new MemoryArtifactStore(
     new TextEncoder().encode("deployment-key"),
   );
@@ -112,8 +116,8 @@ test("public API completes a local non-destructive projection and replay", async
   const input = {
     transactionId: "integration-transaction",
     snapshotHash: canonicalDigest("snapshot"),
-    policyHash: canonicalDigest("policy"),
-    combinationHash: canonicalDigest("combination"),
+    policyHash: claims.policyHash,
+    combinationHash: claims.combinationHash,
     units: [directive, evidenceA, evidenceB, log, conflict],
     components,
     atomicGroups: [
@@ -135,6 +139,7 @@ test("public API completes a local non-destructive projection and replay", async
     executionTokens: 0,
     artifactStore: artifacts,
     knownCriticalExtensions: [],
+    authorization,
   };
 
   const transaction = new ProjectionTransaction();

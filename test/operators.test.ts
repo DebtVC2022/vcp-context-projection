@@ -73,6 +73,25 @@ test("R1 offload restores the original bytes through ArtifactStore", async () =>
   );
 });
 
+test("R1 preserves critical extension metadata on the Artifact reference", async () => {
+  const store = new MemoryArtifactStore(encoder.encode("deployment-key"));
+  const source = {
+    ...textUnit("extended-log", "line-1\nline-2"),
+    criticalExtensions: ["vendor/safety-v1"],
+  };
+
+  const choice = await offloadArtifact(
+    "component-extended-log",
+    source,
+    store,
+    tokenCount,
+  );
+
+  assert.deepEqual(choice.outputUnits[0]?.criticalExtensions, [
+    "vendor/safety-v1",
+  ]);
+});
+
 test("R1 refuses to replace an authoritative user directive", async () => {
   const store = new MemoryArtifactStore(encoder.encode("deployment-key"));
   const directive = textUnit(
@@ -89,7 +108,10 @@ test("R1 refuses to replace an authoritative user directive", async () => {
 });
 
 test("R2 extracts an exact UTF-8 byte span and records its source range", () => {
-  const source = textUnit("log", "前缀\nERROR: disk full\n后缀");
+  const source = {
+    ...textUnit("log", "前缀\nERROR: disk full\n后缀"),
+    criticalExtensions: ["vendor/safety-v1"],
+  };
   const bytes = encoder.encode("前缀\n");
   const selected = encoder.encode("ERROR: disk full");
 
@@ -109,6 +131,7 @@ test("R2 extracts an exact UTF-8 byte span and records its source range", () => 
     bytes.byteLength + selected.byteLength,
   );
   assert.equal(choice.riskLevel, "R2");
+  assert.deepEqual(output.criticalExtensions, ["vendor/safety-v1"]);
 });
 
 test("R2 rejects invalid or non-UTF-8-aligned byte spans", () => {

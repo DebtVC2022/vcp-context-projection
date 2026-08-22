@@ -1,10 +1,20 @@
+import { generateKeyPairSync } from "node:crypto";
+
 import {
   MemoryArtifactStore,
   ProjectionTransaction,
+  authorizationClaims,
+  authorizeProjection,
   canonicalDigest,
+  evaluateQuality,
   identityChoice,
+  issueCombinationCertificate,
   offloadArtifact,
+  policyHash,
+  signCombinationCertificate,
+  signPolicyPack,
   type ContextUnit,
+  type PolicyPack,
 } from "../src/index.js";
 
 const countTokens = (text: string) => Math.ceil(text.length / 4);
@@ -47,12 +57,91 @@ const logOffload = await offloadArtifact(
   artifacts,
   countTokens,
 );
+const policyRoot = generateKeyPairSync("ed25519");
+const certificateRoot = generateKeyPairSync("ed25519");
+const unsignedPolicy: PolicyPack = {
+  schemaVersion: "1.0",
+  policyId: "example-policy",
+  policyVersion: "1.0.0",
+  enabledRiskLevels: ["RAW", "R1"],
+  enabledOperators: ["vcp.raw.identity", "vcp.r1.artifact-offload"],
+  enabledOperatorVersions: [
+    "vcp.raw.identity@1.0.0",
+    "vcp.r1.artifact-offload@1.0.0",
+  ],
+  maximumHardBudget: 10_000,
+  requiredSafety: {
+    directiveExactText: true,
+    sourceReachability: true,
+    conflictVisibility: true,
+    artifactRecovery: true,
+    taintNonEscalation: true,
+  },
+  criticalExtensions: [],
+  signatures: [],
+};
+const policy = signPolicyPack(
+  unsignedPolicy,
+  "example-policy-root",
+  policyRoot.privateKey,
+);
+const combination = {
+  sdkVersion: "0.1.0",
+  hostVersion: "example-host@1.0.0",
+  policyHash: policyHash(policy),
+  operatorVersions: [...policy.enabledOperatorVersions],
+  modelProfiles: ["example:model@1"],
+  adapterVersions: ["artifact:memory@1", "state:none@1"],
+  tokenizerVersions: ["example-tokenizer@1"],
+  toolProtocolVersions: ["example-tools@1"],
+};
+const quality = evaluateQuality(
+  Array.from({ length: 20_000 }, (_, index) => ({
+    taskId: "example-quality-" + index,
+    baselineSuccess: true,
+    projectedSuccess: true,
+    deterministicReplay: true,
+    criticalViolation: false,
+  })),
+  { confidenceDelta: 0.05, nonInferiorityMargin: 0.02 },
+);
+let certificate = issueCombinationCertificate({
+  certificateId: "example-certificate",
+  deploymentId: "example-deployment",
+  combination,
+  quality,
+  qualityEvidenceDigest: canonicalDigest("example-quality-evidence"),
+});
+certificate = signCombinationCertificate(
+  certificate,
+  "example-certificate-root",
+  certificateRoot.privateKey,
+);
+const authorization = authorizeProjection({
+  deploymentId: "example-deployment",
+  policy,
+  knownCriticalExtensions: [],
+  policyTrustRoots: [
+    { rootId: "example-policy-root", publicKey: policyRoot.publicKey },
+  ],
+  policySignatureThreshold: 1,
+  combination,
+  certificate,
+  certificateTrustRoots: [
+    {
+      rootId: "example-certificate-root",
+      publicKey: certificateRoot.publicKey,
+    },
+  ],
+  certificateSignatureThreshold: 1,
+});
+const claims = authorizationClaims(authorization);
 
 const result = await new ProjectionTransaction().run({
   transactionId: "example-transaction",
   snapshotHash: canonicalDigest("example-snapshot"),
-  policyHash: canonicalDigest("example-policy"),
-  combinationHash: canonicalDigest("example-combination"),
+  policyHash: claims.policyHash,
+  combinationHash: claims.combinationHash,
   units: [directive, log],
   components: [
     {
@@ -75,6 +164,7 @@ const result = await new ProjectionTransaction().run({
   executionTokens: 0,
   artifactStore: artifacts,
   knownCriticalExtensions: [],
+  authorization,
 });
 
 if (result.status !== "committed") {

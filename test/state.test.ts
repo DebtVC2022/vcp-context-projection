@@ -69,6 +69,23 @@ test("replaying an applied event is idempotent and does not advance MVCC", async
   assert.equal(replay.snapshot.version, 1);
 });
 
+test("reusing an event ID with different content is rejected as a collision", async () => {
+  const store = new MemoryStateStore();
+  await commit(store, mutation("event-1", "branch", "main", 0));
+
+  const collision = await commit(
+    store,
+    mutation("event-1", "branch", "release", 0),
+  );
+
+  assert.deepEqual(collision, {
+    status: "rejected",
+    code: "EVENT_ID_COLLISION",
+    eventId: "event-1",
+  });
+  assert.equal((await store.readSnapshot()).facts.branch?.value, "main");
+});
+
 test("a stale non-overlapping write is safely rebased", async () => {
   const store = new MemoryStateStore();
   await commit(store, mutation("event-a", "branch", "main", 0));
@@ -159,4 +176,52 @@ test("Artifact references must be durable before state CAS", async () => {
   ).commit([event]);
   assert.equal(committed.status, "committed");
   assert.deepEqual(committed.snapshot.facts.log?.artifactRef, ref);
+});
+
+test("a failed state CAS does not mark an Artifact reference as live", async () => {
+  class TrackingArtifactStore extends MemoryArtifactStore {
+    markCalls = 0;
+
+    override async markReferenced(
+      ref: Parameters<MemoryArtifactStore["markReferenced"]>[0],
+      referenced: boolean,
+    ): Promise<void> {
+      this.markCalls += 1;
+      await super.markReferenced(ref, referenced);
+    }
+  }
+
+  const artifacts = new TrackingArtifactStore(
+    new TextEncoder().encode("deployment-key"),
+  );
+  const ref = await artifacts.put(new TextEncoder().encode("large log"), {
+    mediaType: "text/plain",
+  });
+  const underlying = new MemoryStateStore();
+  let raced = false;
+  const racingStore: StateStore = {
+    readSnapshot: (version) => underlying.readSnapshot(version),
+    compareAndCommit: async (expectedVersion, mutations) => {
+      if (!raced) {
+        raced = true;
+        const competing = await underlying.compareAndCommit(expectedVersion, [
+          mutation("event-other", "log", "other", expectedVersion),
+        ]);
+        assert.equal(competing.committed, true);
+        return { committed: false, currentVersion: expectedVersion + 1 };
+      }
+      return underlying.compareAndCommit(expectedVersion, mutations);
+    },
+  };
+  const event: FactMutation = {
+    ...mutation("event-1", "log", "stored", 0),
+    artifactRef: ref,
+  };
+
+  const result = await new StateCoordinator(racingStore, artifacts).commit([
+    event,
+  ]);
+
+  assert.equal(result.status, "conflict");
+  assert.equal(artifacts.markCalls, 0);
 });

@@ -2,7 +2,7 @@
 source: "src/audit.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -25,12 +25,12 @@ tags:
 ## Related files
 - [[src/audit.ts.core|audit.ts.core.md]] - same folder
 - [[src/adapters.ts.core|adapters.ts]] - same folder
+- [[src/authorization.ts.core|authorization.ts]] - same folder
 - [[src/artifacts.ts.core|artifacts.ts]] - same folder
 - [[src/adapters.ts.core|adapters.ts.core.md]] - same folder
 - [[src/state.ts.core|state.ts]] - same folder
 - [[src/artifacts.ts.core|artifacts.ts.core.md]] - same folder
 - [[src/canonical.ts.core|canonical.ts.core.md]] - same folder
-- [[src/safety.ts.core|safety.ts]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core

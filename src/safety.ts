@@ -8,6 +8,7 @@ import type {
   ObligationKind,
   ObligationVerdict,
   PreservationObligation,
+  SourceRef,
 } from "./protocol.js";
 
 export interface ObligationInput {
@@ -35,7 +36,7 @@ export interface AcceptanceEvidence {
   criterionId: string;
   status: "failed" | "passed";
   validator: "host" | "model";
-  sourceRefs: import("./protocol.js").SourceRef[];
+  sourceRefs: SourceRef[];
 }
 
 function obligation(
@@ -230,14 +231,15 @@ async function verifyOne(
       const output = id === undefined ? undefined : outputById.get(id);
       const passed =
         source?.originalText !== undefined &&
-        output?.originalText === source.originalText;
+        output !== undefined &&
+        canonicalDigest(output) === canonicalDigest(source);
       return verdict(
         item,
         passed ? "Pass" : "Fail",
         passed
           ? "Authoritative text is byte-for-byte unchanged."
           : "Authoritative text is missing or rewritten.",
-        passed ? { id, text: source?.originalText } : undefined,
+        passed ? { id, unitDigest: canonicalDigest(source) } : undefined,
       );
     }
     case "SOURCE_REACHABILITY": {
@@ -389,17 +391,33 @@ async function verifyOne(
       );
     case "EXTENSION_CLOSURE": {
       const known = new Set(input.knownCriticalExtensions);
-      const unknown = input.outputUnits
-        .flatMap((unit) => unit.criticalExtensions ?? [])
+      const sourceExtensions = new Set(
+        input.sourceUnits.flatMap((unit) => unit.criticalExtensions ?? []),
+      );
+      const outputExtensions = new Set(
+        input.outputUnits.flatMap((unit) => unit.criticalExtensions ?? []),
+      );
+      const unknown = [...new Set([...sourceExtensions, ...outputExtensions])]
         .filter((extension) => !known.has(extension))
         .sort();
+      const stripped = [...sourceExtensions]
+        .filter((extension) => !outputExtensions.has(extension))
+        .sort();
+      const passed = unknown.length === 0 && stripped.length === 0;
       return verdict(
         item,
-        unknown.length === 0 ? "Pass" : "Fail",
-        unknown.length === 0
+        passed ? "Pass" : "Fail",
+        passed
           ? "Every critical extension is understood."
-          : "Unknown critical extension: " + unknown.join(", "),
-        unknown.length === 0 ? input.knownCriticalExtensions : undefined,
+          : [
+              ...(unknown.length === 0
+                ? []
+                : ["Unknown critical extension: " + unknown.join(", ")]),
+              ...(stripped.length === 0
+                ? []
+                : ["Stripped critical extension: " + stripped.join(", ")]),
+            ].join("; "),
+        passed ? input.knownCriticalExtensions : undefined,
       );
     }
     case "ACCEPTANCE_COVERAGE": {

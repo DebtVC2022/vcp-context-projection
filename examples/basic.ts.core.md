@@ -2,7 +2,7 @@
 source: "examples/basic.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[examples/basic.ts|basic.ts]]
 - Folder index: [[examples/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 2.48 KB
-- Modified: 2026-08-22T10:09:13
+- Size: 4.94 KB
+- Modified: 2026-08-22T10:57:49
 
 ## Summary
-- TS sample: 97 lines, 2544 chars.
-- Opening: import {
-- Keywords: const, result, directive, example, canonicalDigest, provenance, component, countTokens, text, unitId
+- TS sample: 187 lines, 5059 chars.
+- Opening: import { generateKeyPairSync } from "node:crypto";
+- Keywords: const, example, result, directive, policy, certificate, policyHash, provenance, component, canonicalDigest
 
 ## Related files
 - [[examples/basic.ts.core|basic.ts.core.md]] - same folder
@@ -31,13 +31,23 @@ tags:
 
 ## Content preview
 ```text
+import { generateKeyPairSync } from "node:crypto";
+
 import {
   MemoryArtifactStore,
   ProjectionTransaction,
+  authorizationClaims,
+  authorizeProjection,
   canonicalDigest,
+  evaluateQuality,
   identityChoice,
+  issueCombinationCertificate,
   offloadArtifact,
+  policyHash,
+  signCombinationCertificate,
+  signPolicyPack,
   type ContextUnit,
+  type PolicyPack,
 } from "../src/index.js";
 
 const countTokens = (text: string) => Math.ceil(text.length / 4);
@@ -66,15 +76,7 @@ const log: ContextUnit = {
   zone: "working",
 };
 const artifacts = new MemoryArtifactStore(
-  new TextEncoder().encode("example-deployment-key"),
-);
-const directiveRaw = identityChoice(
-  "directive-component",
-  [directive],
-  countTokens,
-);
-const logRaw = identityChoice("log-component", [log], countTokens);
-const logOffload = await offloadArtifact(
+  new TextEncoder().encode("exampl
 ```
 
 ## Processing notes

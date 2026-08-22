@@ -1,4 +1,10 @@
 import type { ArtifactStore } from "./artifacts.js";
+import {
+  AuthorizationError,
+  authorizationClaims,
+  type ProjectionAuthorization,
+  type ProjectionAuthorizationClaims,
+} from "./authorization.js";
 import { canonicalDigest } from "./canonical.js";
 import type {
   ArtifactRef,
@@ -41,6 +47,7 @@ export interface ProjectionInput {
   artifactStore?: ArtifactStore;
   artifactRefs?: Readonly<Record<string, ArtifactRef>>;
   knownCriticalExtensions: string[];
+  authorization: ProjectionAuthorization;
   acceptanceEvidence?: Record<string, AcceptanceEvidence[]>;
 }
 
@@ -48,7 +55,8 @@ export type ProjectionErrorCode =
   | "DUPLICATE_OUTPUT_UNIT"
   | "INVALID_ACCOUNTING"
   | "INVALID_ATTESTATION"
-  | "INVALID_ARTIFACT_MAPPING";
+  | "INVALID_ARTIFACT_MAPPING"
+  | "UNAUTHORIZED_PROJECTION";
 
 export class ProjectionError extends Error {
   readonly code: ProjectionErrorCode;
@@ -141,6 +149,273 @@ function attestationIsValid(choice: CompressionChoice): boolean {
     choice.attestation.riskLevel === choice.riskLevel &&
     choice.attestation.outputDigest === canonicalDigest(choice.outputUnits) &&
     choice.attestation.proofRefs.every((digest) => proofDigests.has(digest))
+  );
+}
+
+const KNOWN_PROOF_TYPES = new Set([
+  "artifact_recovery",
+  "exact_text",
+  "source_span",
+  "structural",
+  "validator",
+]);
+
+const OPERATOR_RISKS = new Map<string, RiskLevel>([
+  ["vcp.raw.identity", "RAW"],
+  ["vcp.r0.exact-dedupe", "R0"],
+  ["vcp.r1.artifact-offload", "R1"],
+  ["vcp.r2.extract-span", "R2"],
+]);
+
+function canonicalEqual(left: unknown, right: unknown): boolean {
+  return canonicalDigest(left) === canonicalDigest(right);
+}
+
+function exactDedupeIdentity(unit: ContextUnit): string {
+  return canonicalDigest({
+    authority: unit.authority,
+    criticalExtensions: unit.criticalExtensions ?? [],
+    kind: unit.kind,
+    lifecycle: unit.lifecycle ?? null,
+    originalText: unit.originalText ?? null,
+    payload: unit.payload,
+    trust: unit.trust,
+    zone: unit.zone,
+  });
+}
+
+function expectedExactDedupe(sourceUnits: ContextUnit[]): ContextUnit[] {
+  const output: ContextUnit[] = [];
+  const seen = new Set<string>();
+  for (const unit of [...sourceUnits].sort((left, right) =>
+    left.zone === right.zone
+      ? compareText(left.unitId, right.unitId)
+      : left.zone === "stable"
+        ? -1
+        : 1,
+  )) {
+    if (unit.kind === "directive" || unit.authority === "user") {
+      output.push(unit);
+      continue;
+    }
+    const identity = exactDedupeIdentity(unit);
+    if (!seen.has(identity)) {
+      seen.add(identity);
+      output.push(unit);
+    }
+  }
+  return output;
+}
+
+function textPayload(unit: ContextUnit): string | undefined {
+  if (unit.originalText !== undefined) {
+    return unit.originalText;
+  }
+  return typeof unit.payload === "object" &&
+    unit.payload !== null &&
+    !Array.isArray(unit.payload) &&
+    typeof unit.payload.text === "string"
+    ? unit.payload.text
+    : undefined;
+}
+
+function sameOptionalMetadata(
+  source: ContextUnit,
+  output: ContextUnit,
+): boolean {
+  return (
+    source.unitId === output.unitId &&
+    source.authority === output.authority &&
+    source.trust === output.trust &&
+    source.zone === output.zone &&
+    canonicalEqual(source.provenance, output.provenance) &&
+    canonicalEqual(source.lifecycle ?? null, output.lifecycle ?? null) &&
+    canonicalEqual(
+      source.criticalExtensions ?? [],
+      output.criticalExtensions ?? [],
+    )
+  );
+}
+
+async function r1IsMechanical(
+  choice: CompressionChoice,
+  sourceUnits: ContextUnit[],
+  artifactStore: ArtifactStore | undefined,
+): Promise<boolean> {
+  const source = sourceUnits[0];
+  const output = choice.outputUnits[0];
+  const ref = choice.artifactRefs?.[0];
+  if (
+    sourceUnits.length !== 1 ||
+    choice.outputUnits.length !== 1 ||
+    choice.artifactRefs?.length !== 1 ||
+    source === undefined ||
+    output === undefined ||
+    ref === undefined ||
+    source.kind === "directive" ||
+    source.authority === "user" ||
+    output.kind !== "artifact_ref" ||
+    !sameOptionalMetadata(source, output)
+  ) {
+    return false;
+  }
+  const expectedPayload = {
+    artifactId: ref.artifactId,
+    byteLength: ref.byteLength,
+    mediaType: ref.mediaType,
+    originalUnitId: source.unitId,
+    storageDigest: ref.storageDigest,
+  };
+  if (!canonicalEqual(output.payload, expectedPayload)) {
+    return false;
+  }
+  if (artifactStore === undefined) {
+    return true;
+  }
+  const text = textPayload(source);
+  if (text === undefined) {
+    return false;
+  }
+  try {
+    return canonicalEqual(
+      [...(await artifactStore.get(ref))],
+      [...new TextEncoder().encode(text)],
+    );
+  } catch {
+    return false;
+  }
+}
+
+function r2IsMechanical(
+  choice: CompressionChoice,
+  sourceUnits: ContextUnit[],
+): boolean {
+  const source = sourceUnits[0];
+  const output = choice.outputUnits[0];
+  if (
+    sourceUnits.length !== 1 ||
+    choice.outputUnits.length !== 1 ||
+    source === undefined ||
+    output === undefined ||
+    source.kind === "directive" ||
+    source.authority === "user" ||
+    output.kind !== source.kind ||
+    source.unitId !== output.unitId ||
+    source.authority !== output.authority ||
+    source.trust !== output.trust ||
+    source.zone !== output.zone ||
+    !canonicalEqual(source.lifecycle ?? null, output.lifecycle ?? null) ||
+    !canonicalEqual(
+      source.criticalExtensions ?? [],
+      output.criticalExtensions ?? [],
+    ) ||
+    source.provenance.length === 0 ||
+    output.provenance.length !== source.provenance.length
+  ) {
+    return false;
+  }
+  const text = textPayload(source);
+  if (text === undefined) {
+    return false;
+  }
+  const first = output.provenance[0];
+  const byteStart = first?.byteStart;
+  const byteEnd = first?.byteEnd;
+  const sourceBytes = new TextEncoder().encode(text);
+  if (
+    !Number.isInteger(byteStart) ||
+    !Number.isInteger(byteEnd) ||
+    byteStart === undefined ||
+    byteEnd === undefined ||
+    byteStart < 0 ||
+    byteEnd <= byteStart ||
+    byteEnd > sourceBytes.byteLength
+  ) {
+    return false;
+  }
+  for (let index = 0; index < source.provenance.length; index += 1) {
+    const sourceRef = source.provenance[index];
+    const outputRef = output.provenance[index];
+    if (
+      sourceRef === undefined ||
+      outputRef === undefined ||
+      sourceRef.sourceId !== outputRef.sourceId ||
+      sourceRef.digest !== outputRef.digest ||
+      !canonicalEqual(
+        sourceRef.applicability ?? null,
+        outputRef.applicability ?? null,
+      ) ||
+      outputRef.byteStart !== byteStart ||
+      outputRef.byteEnd !== byteEnd
+    ) {
+      return false;
+    }
+  }
+  let selected: string;
+  try {
+    selected = new TextDecoder("utf-8", { fatal: true }).decode(
+      sourceBytes.slice(byteStart, byteEnd),
+    );
+  } catch {
+    return false;
+  }
+  return canonicalEqual(output.payload, { text: selected });
+}
+
+async function choiceMechanicsAreValid(
+  choice: CompressionChoice,
+  input: ProjectionInput,
+): Promise<boolean> {
+  if (
+    OPERATOR_RISKS.get(choice.attestation.operatorId) !== choice.riskLevel ||
+    choice.proofEvidence.some(
+      (proof) => !KNOWN_PROOF_TYPES.has(String(proof.proofType)),
+    )
+  ) {
+    return false;
+  }
+  const sourceById = new Map(input.units.map((unit) => [unit.unitId, unit]));
+  const sourceUnits = [...choice.sourceUnitIds]
+    .sort(compareText)
+    .map((unitId) => sourceById.get(unitId));
+  if (sourceUnits.some((unit) => unit === undefined)) {
+    return false;
+  }
+  const sources = sourceUnits as ContextUnit[];
+  if (choice.attestation.inputDigest !== canonicalDigest(sources)) {
+    return false;
+  }
+  switch (choice.riskLevel) {
+    case "RAW":
+      return canonicalEqual(
+        sortedUnits(choice.outputUnits),
+        sortedUnits(sources),
+      );
+    case "R0":
+      return canonicalEqual(
+        choice.outputUnits,
+        expectedExactDedupe(sources),
+      );
+    case "R1":
+      return r1IsMechanical(choice, sources, input.artifactStore);
+    case "R2":
+      return r2IsMechanical(choice, sources);
+    case "R3":
+      return false;
+  }
+}
+
+function choiceIsAuthorized(
+  choice: CompressionChoice,
+  claims: ProjectionAuthorizationClaims,
+): boolean {
+  const binding =
+    choice.attestation.operatorId + "@" + choice.attestation.operatorVersion;
+  return (
+    claims.enabledRiskLevels.includes(choice.riskLevel) &&
+    claims.enabledOperators.includes(choice.attestation.operatorId) &&
+    claims.enabledOperatorVersions.includes(binding) &&
+    claims.certifiedOperatorVersions.includes(binding)
   );
 }
 
@@ -309,6 +584,19 @@ function implicatedChoices(
 
 export class ProjectionTransaction {
   async run(input: ProjectionInput): Promise<ProjectionResult> {
+    const claims = authorizationClaims(input.authorization);
+    if (
+      input.policyHash !== claims.policyHash ||
+      input.combinationHash !== claims.combinationHash ||
+      canonicalDigest([...input.knownCriticalExtensions].sort(compareText)) !==
+        canonicalDigest(claims.knownCriticalExtensions) ||
+      input.tokenBudget.hard > claims.maximumHardBudget
+    ) {
+      throw new AuthorizationError(
+        "INVALID_AUTHORIZATION",
+        "Projection input is outside the signed authorization scope.",
+      );
+    }
     tokenAccounting(input, 0);
     const baseObligations = compileObligations({
       units: sortedUnits(input.units),
@@ -324,6 +612,47 @@ export class ProjectionTransaction {
       "No feasible candidate combination was available.",
     );
     let lastChoices: CompressionChoice[] = [];
+    const knownExtensions = new Set(claims.knownCriticalExtensions);
+    const unknownSourceExtensions = [
+      ...new Set(
+        input.units.flatMap((unit) => unit.criticalExtensions ?? []),
+      ),
+    ]
+      .filter((extension) => !knownExtensions.has(extension))
+      .sort(compareText);
+    if (unknownSourceExtensions.length > 0) {
+      const verdicts: ObligationVerdict[] = baseObligations.map((item) =>
+        item.kind === "EXTENSION_CLOSURE"
+          ? {
+              obligationId: item.obligationId,
+              kind: item.kind,
+              status: "Fail",
+              reason:
+                "Unknown critical source extension: " +
+                unknownSourceExtensions.join(", "),
+              proofRefs: [],
+            }
+          : {
+              obligationId: item.obligationId,
+              kind: item.kind,
+              status: "NotEvaluated",
+              reason: "Source extension preflight failed.",
+              proofRefs: [],
+            },
+      );
+      return {
+        status: "rejected",
+        code: "ValidationFailed",
+        reason: "An unknown critical source extension failed closed.",
+        safetyCase: rejectedSafetyCase(
+          input,
+          baseObligations,
+          verdicts,
+          [],
+          ["preflight-rejected:unknown-critical-extension"],
+        ),
+      };
+    }
 
     while (true) {
       const solved = solveProjection(input.components, input.tokenBudget, {
@@ -347,9 +676,16 @@ export class ProjectionTransaction {
       }
 
       lastChoices = solved.choices;
-      const invalid = solved.choices.filter(
-        (choice) => !attestationIsValid(choice),
-      );
+      const invalid: CompressionChoice[] = [];
+      for (const choice of solved.choices) {
+        if (
+          !choiceIsAuthorized(choice, claims) ||
+          !attestationIsValid(choice) ||
+          !(await choiceMechanicsAreValid(choice, input))
+        ) {
+          invalid.push(choice);
+        }
+      }
       if (invalid.length > 0) {
         for (const choice of invalid) {
           excluded.add(choice.candidateId);

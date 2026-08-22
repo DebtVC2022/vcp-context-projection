@@ -82,6 +82,10 @@ function stableUnitOrder(left: ContextUnit, right: ContextUnit): number {
   );
 }
 
+function sourceUnitOrder(left: ContextUnit, right: ContextUnit): number {
+  return left.unitId.localeCompare(right.unitId);
+}
+
 export function identityChoice(
   componentId: string,
   units: ContextUnit[],
@@ -112,7 +116,7 @@ export function identityChoice(
     attestation: attestation(
       "vcp.raw.identity",
       "RAW",
-      output,
+      [...units].sort(sourceUnitOrder),
       output,
       proofs,
     ),
@@ -133,7 +137,10 @@ export function exactDedupe(
     }
     const identity = canonicalDigest({
       authority: unit.authority,
+      criticalExtensions: unit.criticalExtensions ?? [],
       kind: unit.kind,
+      lifecycle: unit.lifecycle ?? null,
+      originalText: unit.originalText ?? null,
       payload: unit.payload,
       trust: unit.trust,
       zone: unit.zone,
@@ -166,7 +173,7 @@ export function exactDedupe(
     attestation: attestation(
       BUILT_IN_OPERATOR_IDS[0],
       "R0",
-      units,
+      [...units].sort(sourceUnitOrder),
       output,
       proofs,
     ),
@@ -198,6 +205,9 @@ export async function offloadArtifact(
     trust: unit.trust,
     provenance: unit.provenance,
     zone: unit.zone,
+    ...(unit.criticalExtensions === undefined
+      ? {}
+      : { criticalExtensions: [...unit.criticalExtensions] }),
     payload: {
       artifactId: ref.artifactId,
       byteLength: ref.byteLength,
@@ -231,7 +241,7 @@ export async function offloadArtifact(
     attestation: attestation(
       BUILT_IN_OPERATOR_IDS[1],
       "R1",
-      unit,
+      [unit],
       [output],
       proofs,
     ),
@@ -289,6 +299,9 @@ export function extractSpan(
     })),
     payload: { text: selected },
     zone: unit.zone,
+    ...(unit.criticalExtensions === undefined
+      ? {}
+      : { criticalExtensions: [...unit.criticalExtensions] }),
   };
   const proofs: ProofEvidence[] = [
     {
@@ -316,7 +329,7 @@ export function extractSpan(
     attestation: attestation(
       BUILT_IN_OPERATOR_IDS[2],
       "R2",
-      unit,
+      [unit],
       [output],
       proofs,
     ),

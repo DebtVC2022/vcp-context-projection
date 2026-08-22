@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { performance } from "node:perf_hooks";
 import test from "node:test";
 
 import { canonicalDigest } from "../src/canonical.js";
@@ -228,4 +229,27 @@ test("overlapping AtomicGroups merge transitively into indivisible components", 
     { componentId: "atomic:d", unitIds: ["d"] },
     { componentId: "atomic:e", unitIds: ["e"] },
   ]);
+});
+
+test("solver remains bounded across a combinatorial candidate matrix", () => {
+  const components = Array.from({ length: 12 }, (_, index) =>
+    component("scale-" + index.toString().padStart(2, "0"), [
+      ["raw-" + index, "RAW", 40, 4],
+      ["r0-a-" + index, "R0", 30, 3],
+      ["r0-b-" + index, "R0", 20, 2],
+      ["r0-c-" + index, "R0", 10, 1],
+    ]),
+  );
+
+  const started = performance.now();
+  const result = solveProjection(components, { hard: 10_000 });
+  const elapsedMilliseconds = performance.now() - started;
+
+  assert.equal(result.status, "solved");
+  assert.equal(result.choices.every((item) => item.riskLevel === "RAW"), true);
+  assert.equal(
+    elapsedMilliseconds < 1_000,
+    true,
+    "solver took " + elapsedMilliseconds.toFixed(1) + "ms",
+  );
 });

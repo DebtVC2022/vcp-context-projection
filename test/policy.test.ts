@@ -16,9 +16,16 @@ function unsignedPolicy(): PolicyPack {
     policyVersion: "1.0.0",
     enabledRiskLevels: ["RAW", "R0", "R1", "R2"],
     enabledOperators: [
+      "vcp.raw.identity",
       "vcp.r0.exact-dedupe",
       "vcp.r1.artifact-offload",
       "vcp.r2.extract-span",
+    ],
+    enabledOperatorVersions: [
+      "vcp.raw.identity@1.0.0",
+      "vcp.r0.exact-dedupe@1.0.0",
+      "vcp.r1.artifact-offload@1.0.0",
+      "vcp.r2.extract-span@1.0.0",
     ],
     maximumHardBudget: 200_000,
     requiredSafety: {
@@ -88,6 +95,26 @@ test("signature verification fails for mutation, unknown roots, or unmet thresho
   );
 });
 
+test("one root cannot satisfy a multi-root threshold by repeating its signature", () => {
+  const rootA = generateKeyPairSync("ed25519");
+  const signed = signPolicyPack(unsignedPolicy(), "root-a", rootA.privateKey);
+  const [signature] = signed.signatures;
+  assert.ok(signature);
+  const duplicated = {
+    ...signed,
+    signatures: [signature, signature],
+  };
+
+  const result = verifyPolicySignatures(
+    duplicated,
+    [{ rootId: "root-a", publicKey: rootA.publicKey }],
+    2,
+  );
+
+  assert.equal(result.valid, false);
+  assert.deepEqual(result.verifiedRootIds, ["root-a"]);
+});
+
 test("declarative policy cannot weaken the code-defined safety kernel", () => {
   const policy = unsignedPolicy();
   policy.requiredSafety.directiveExactText = false;
@@ -101,6 +128,21 @@ test("declarative policy cannot weaken the code-defined safety kernel", () => {
     true,
   );
   assert.equal(result.errors.some((error) => error.includes("RAW")), true);
+});
+
+test("every enabled operator requires an explicit semantic version binding", () => {
+  const policy = unsignedPolicy();
+  policy.enabledOperatorVersions = policy.enabledOperatorVersions.filter(
+    (binding) => !binding.startsWith("vcp.r2.extract-span@"),
+  );
+
+  const result = validatePolicyPack(policy, []);
+
+  assert.equal(result.valid, false);
+  assert.equal(
+    result.errors.some((error) => error.includes("vcp.r2.extract-span")),
+    true,
+  );
 });
 
 test("unknown critical policy extensions fail closed", () => {

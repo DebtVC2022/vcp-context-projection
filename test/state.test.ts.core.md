@@ -2,7 +2,7 @@
 source: "test/state.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,23 +14,23 @@ tags:
 - Source file: [[test/state.test.ts|state.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 5.09 KB
-- Modified: 2026-08-22T10:19:02
+- Size: 7.08 KB
+- Modified: 2026-08-22T10:54:37
 
 ## Summary
-- TS sample: 162 lines, 5209 chars.
+- TS sample: 227 lines, 7252 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: assert, event, equal, const, await, store, stale, branch, snapshot, commit
+- Keywords: assert, event, const, equal, await, store, branch, stale, commit, snapshot
 
 ## Related files
 - [[test/state.test.ts.core|state.test.ts.core.md]] - same folder
 - [[test/adapters.test.ts.core|adapters.test.ts]] - same folder
 - [[test/safety.test.ts.core|safety.test.ts]] - same folder
+- [[test/schema.test.ts.core|schema.test.ts]] - same folder
 - [[test/solver.test.ts.core|solver.test.ts]] - same folder
 - [[test/adapters.test.ts.core|adapters.test.ts.core.md]] - same folder
 - [[test/integration.test.ts.core|integration.test.ts]] - same folder
 - [[test/safety.test.ts.core|safety.test.ts.core.md]] - same folder
-- [[test/solver.test.ts.core|solver.test.ts.core.md]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core

@@ -2,7 +2,7 @@
 source: "src/policy.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[src/policy.ts|policy.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 8.40 KB
-- Modified: 2026-08-22T10:17:57
+- Size: 9.79 KB
+- Modified: 2026-08-22T10:46:00
 
 ## Summary
-- TS sample: 306 lines, 8601 chars.
+- TS sample: 345 lines, 10020 chars.
 - Opening: import {
-- Keywords: policy, const, string, signature, errors, rootId, push, field, root, PolicyPack
+- Keywords: policy, const, string, errors, signature, rootId, push, root, field, PolicyPack
 
 ## Related files
 - [[src/policy.ts.core|policy.ts.core.md]] - same folder
@@ -44,7 +44,7 @@ import {
   type KeyObject,
 } from "node:crypto";
 
-import { canonicalJson } from "./canonical.js";
+import { canonicalJson, sha256 } from "./canonical.js";
 import type { RiskLevel } from "./protocol.js";
 
 export interface RequiredSafetyPolicy {
@@ -67,6 +67,7 @@ export interface PolicyPack {
   policyVersion: string;
   enabledRiskLevels: RiskLevel[];
   enabledOperators: string[];
+  enabledOperatorVersions: string[];
   maximumHardBudget: number;
   requiredSafety: RequiredSafetyPolicy;
   criticalExtensions: string[];
@@ -89,8 +90,7 @@ export type SignatureVerification =
 
 const REQUIRED_SAFETY_FIELDS = [
   "artifactRecovery",
-  "conflictVisibility",
-  "directiveExactText",
+  "c
 ```
 
 ## Processing notes

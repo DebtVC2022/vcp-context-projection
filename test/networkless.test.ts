@@ -43,6 +43,55 @@ test("scanner rejects network modules and ambient network APIs", () => {
   }
 });
 
+test("scanner fails closed for aliases and computed module-loading bypasses", () => {
+  const cases = [
+    `const send = fetch; send("https://example.invalid");`,
+    `process.getBuiltinModule("node:http").request({});`,
+    `process["getBuiltinModule"]("node:https").request({});`,
+    `const moduleName = "node:" + "net"; await import(moduleName);`,
+    `const load = require; load("node:tls");`,
+    `globalThis["fetch"]("https://example.invalid");`,
+    `import { execFile } from "node:child_process";`,
+    `import { createRequire } from "node:module";`,
+  ];
+
+  for (const [index, content] of cases.entries()) {
+    const violations = scanNetworkCapabilities(
+      [{ path: "src/adversarial-" + index + ".ts", content }],
+      {},
+    );
+    assert.equal(violations.length > 0, true, content);
+  }
+});
+
+test("scanner permits only the audited local Node module allowlist", () => {
+  const accepted = scanNetworkCapabilities(
+    [
+      {
+        path: "src/local.ts",
+        content: `
+          import { createHash } from "node:crypto";
+          import { readFile } from "node:fs/promises";
+          import { resolve } from "node:path";
+          import { DatabaseSync } from "node:sqlite";
+          import { local } from "./local-module.js";
+        `,
+      },
+    ],
+    {},
+  );
+  const rejected = scanNetworkCapabilities(
+    [{ path: "src/unapproved.ts", content: `import os from "node:os";` }],
+    {},
+  );
+
+  assert.deepEqual(accepted, []);
+  assert.equal(
+    rejected.some((item) => item.capability === "unapproved-module"),
+    true,
+  );
+});
+
 test("runtime dependencies fail the zero-network release gate", () => {
   const violations = scanNetworkCapabilities([], {
     dependencies: { undici: "7.0.0" },

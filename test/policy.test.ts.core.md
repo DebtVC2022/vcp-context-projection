@@ -2,7 +2,7 @@
 source: "test/policy.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[test/policy.test.ts|policy.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 3.48 KB
-- Modified: 2026-08-22T10:17:31
+- Size: 4.70 KB
+- Modified: 2026-08-22T10:43:45
 
 ## Summary
-- TS sample: 129 lines, 3559 chars.
+- TS sample: 171 lines, 4813 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: policy, assert, publicKey, const, root, equal, valid, test, rootA, result
+- Keywords: policy, assert, const, root, publicKey, equal, result, valid, rootA, test
 
 ## Related files
 - [[test/policy.test.ts.core|policy.test.ts.core.md]] - same folder
@@ -56,9 +56,16 @@ function unsignedPolicy(): PolicyPack {
     policyVersion: "1.0.0",
     enabledRiskLevels: ["RAW", "R0", "R1", "R2"],
     enabledOperators: [
+      "vcp.raw.identity",
       "vcp.r0.exact-dedupe",
       "vcp.r1.artifact-offload",
       "vcp.r2.extract-span",
+    ],
+    enabledOperatorVersions: [
+      "vcp.raw.identity@1.0.0",
+      "vcp.r0.exact-dedupe@1.0.0",
+      "vcp.r1.artifact-offload@1.0.0",
+      "vcp.r2.extract-span@1.0.0",
     ],
     maximumHardBudget: 200_000,
     requiredSafety: {
@@ -75,11 +82,7 @@ function unsignedPolicy(): PolicyPack {
 
 test("a PolicyPack requires the configured number of trusted Ed25519 roots", () => {
   const rootA = generateKeyPairSync("ed25519");
-  const rootB = generateKeyPairSync("ed25519");
-  let policy = signPolicyPack(unsignedPolicy(), "root-a", rootA.privateKey);
-  policy = signPolicyPack(policy, "root-b", rootB.privateKey);
-
-  assert.deepEqual(validatePolicyPack(policy,
+  const rootB = generateKeyPa
 ```
 
 ## Processing notes

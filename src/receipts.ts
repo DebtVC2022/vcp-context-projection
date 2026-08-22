@@ -163,6 +163,12 @@ export function assertActionableResponse(
       "Response receipt digest does not match its content.",
     );
   }
+  if (receipt.streamState !== "complete") {
+    throw new ReceiptError(
+      "PARTIAL_RESPONSE",
+      "An open response stream is never actionable.",
+    );
+  }
   const segment = receipt.segments.find((item) => item.segmentId === segmentId);
   if (segment === undefined) {
     throw new ReceiptError(

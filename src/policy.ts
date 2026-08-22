@@ -4,7 +4,7 @@ import {
   type KeyObject,
 } from "node:crypto";
 
-import { canonicalJson } from "./canonical.js";
+import { canonicalJson, sha256 } from "./canonical.js";
 import type { RiskLevel } from "./protocol.js";
 
 export interface RequiredSafetyPolicy {
@@ -27,6 +27,7 @@ export interface PolicyPack {
   policyVersion: string;
   enabledRiskLevels: RiskLevel[];
   enabledOperators: string[];
+  enabledOperatorVersions: string[];
   maximumHardBudget: number;
   requiredSafety: RequiredSafetyPolicy;
   criticalExtensions: string[];
@@ -60,6 +61,7 @@ const RISK_LEVELS = new Set<RiskLevel>(["RAW", "R0", "R1", "R2", "R3"]);
 const POLICY_FIELDS = new Set([
   "criticalExtensions",
   "enabledOperators",
+  "enabledOperatorVersions",
   "enabledRiskLevels",
   "maximumHardBudget",
   "policyId",
@@ -82,10 +84,17 @@ export function canonicalPolicyPayload(policy: PolicyPack): string {
     policyVersion: policy.policyVersion,
     enabledRiskLevels: [...policy.enabledRiskLevels].sort(compareText),
     enabledOperators: [...policy.enabledOperators].sort(compareText),
+    enabledOperatorVersions: [...policy.enabledOperatorVersions].sort(
+      compareText,
+    ),
     maximumHardBudget: policy.maximumHardBudget,
     requiredSafety: policy.requiredSafety,
     criticalExtensions: [...policy.criticalExtensions].sort(compareText),
   });
+}
+
+export function policyHash(policy: PolicyPack): string {
+  return sha256(canonicalPolicyPayload(policy));
 }
 
 function duplicates(values: string[]): string[] {
@@ -178,6 +187,34 @@ export function validatePolicyPack(
   for (const operatorId of duplicates(policy.enabledOperators)) {
     errors.push("Duplicate enabled operator: " + operatorId);
   }
+  const versionBindings = new Map<string, string[]>();
+  for (const binding of policy.enabledOperatorVersions) {
+    const separator = binding.lastIndexOf("@");
+    const operatorId = separator <= 0 ? "" : binding.slice(0, separator);
+    const version = separator <= 0 ? "" : binding.slice(separator + 1);
+    if (
+      operatorId.length === 0 ||
+      !/^\d+\.\d+\.\d+$/.test(version) ||
+      !policy.enabledOperators.includes(operatorId)
+    ) {
+      errors.push("Invalid enabled operator version binding: " + binding);
+      continue;
+    }
+    versionBindings.set(operatorId, [
+      ...(versionBindings.get(operatorId) ?? []),
+      version,
+    ]);
+  }
+  for (const binding of duplicates(policy.enabledOperatorVersions)) {
+    errors.push("Duplicate enabled operator version binding: " + binding);
+  }
+  for (const operatorId of policy.enabledOperators) {
+    if (!versionBindings.has(operatorId)) {
+      errors.push(
+        "Enabled operator has no explicit version binding: " + operatorId,
+      );
+    }
+  }
   for (const field of REQUIRED_SAFETY_FIELDS) {
     if (policy.requiredSafety[field] !== true) {
       errors.push(
@@ -269,6 +306,7 @@ export function verifyPolicySignatures(
   const trusted = new Map(trustedRoots.map((root) => [root.rootId, root]));
   const payload = Buffer.from(canonicalPolicyPayload(policy), "utf8");
   const verifiedRootIds: string[] = [];
+  const verifiedRoots = new Set<string>();
   for (const signature of [...policy.signatures].sort((left, right) =>
     compareText(left.rootId, right.rootId),
   )) {
@@ -287,7 +325,8 @@ export function verifyPolicySignatures(
     } catch {
       verified = false;
     }
-    if (verified) {
+    if (verified && !verifiedRoots.has(root.rootId)) {
+      verifiedRoots.add(root.rootId);
       verifiedRootIds.push(root.rootId);
     }
   }

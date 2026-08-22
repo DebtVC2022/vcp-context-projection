@@ -2,7 +2,7 @@
 source: "test/integration.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,23 +14,23 @@ tags:
 - Source file: [[test/integration.test.ts|integration.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 4.59 KB
-- Modified: 2026-08-22T10:04:45
+- Size: 4.79 KB
+- Modified: 2026-08-22T10:49:08
 
 ## Summary
-- TS sample: 164 lines, 4702 chars.
+- TS sample: 169 lines, 4902 chars.
 - Opening: import assert from "node:assert/strict";
 - Keywords: const, component, assert, directive, conflict, overrides, first, tokenCount, equal, countTokens
 
 ## Related files
 - [[test/integration.test.ts.core|integration.test.ts.core.md]] - same folder
 - [[test/operators.test.ts.core|operators.test.ts]] - same folder
+- [[test/authorization.test.ts.core|authorization.test.ts]] - same folder
 - [[test/certification.test.ts.core|certification.test.ts]] - same folder
 - [[test/projection.test.ts.core|projection.test.ts]] - same folder
 - [[test/operators.test.ts.core|operators.test.ts.core.md]] - same folder
 - [[test/certification.test.ts.core|certification.test.ts.core.md]] - same folder
 - [[test/projection.test.ts.core|projection.test.ts.core.md]] - same folder
-- [[test/adapters.test.ts.core|adapters.test.ts]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core
@@ -44,6 +44,7 @@ import test from "node:test";
 import {
   MemoryArtifactStore,
   ProjectionTransaction,
+  authorizationClaims,
   canonicalDigest,
   canonicalJson,
   exactDedupe,
@@ -53,6 +54,7 @@ import {
   type ContextUnit,
   type ProjectionComponent,
 } from "../src/index.js";
+import { createTestAuthorization } from "./support/authorization.js";
 
 function countTokens(text: string): number {
   return Math.ceil(text.length / 4);
@@ -82,11 +84,7 @@ function component(
   componentId: string,
   units: ContextUnit[],
   choices: ProjectionComponent["choices"],
-): ProjectionComponent {
-  return {
-    componentId,
-    unitIds: units.map((item) => item.unitId).sort(),
-    ch
+): ProjectionCompone
 ```
 
 ## Processing notes

@@ -339,40 +339,52 @@ export function solveProjection(
     };
   }
 
-  let best: ScoredCombination | undefined;
-  const current: CompressionChoice[] = [];
-
-  function visit(index: number, tokenCount: number): void {
-    if (tokenCount > budget.hard) {
-      return;
-    }
-    if (index === available.length) {
-      const scored: ScoredCombination = {
-        choices: [...current],
-        tokenCount,
-        totalRisk: current.reduce(
-          (total, choice) => total + RISK_RANK[choice.riskLevel],
-          0,
-        ),
-        maximumRisk: current.reduce(
-          (maximum, choice) => Math.max(maximum, RISK_RANK[choice.riskLevel]),
-          0,
-        ),
-        utility: current.reduce((total, choice) => total + choice.utility, 0),
-      };
-      if (best === undefined || compareCombination(scored, best) < 0) {
-        best = scored;
+  let frontier = new Map<string, ScoredCombination>([
+    [
+      "0:0",
+      {
+        choices: [],
+        tokenCount: 0,
+        totalRisk: 0,
+        maximumRisk: 0,
+        utility: 0,
+      },
+    ],
+  ]);
+  for (const choices of available) {
+    const next = new Map<string, ScoredCombination>();
+    for (const partial of frontier.values()) {
+      for (const choice of choices) {
+        const tokenCount = partial.tokenCount + choice.tokenCount;
+        if (tokenCount > budget.hard) {
+          continue;
+        }
+        const risk = RISK_RANK[choice.riskLevel];
+        const scored: ScoredCombination = {
+          choices: [...partial.choices, choice],
+          tokenCount,
+          totalRisk: partial.totalRisk + risk,
+          maximumRisk: Math.max(partial.maximumRisk, risk),
+          utility: partial.utility + choice.utility,
+        };
+        const key = tokenCount + ":" + scored.maximumRisk;
+        const existing = next.get(key);
+        if (
+          existing === undefined ||
+          compareCombination(scored, existing) < 0
+        ) {
+          next.set(key, scored);
+        }
       }
-      return;
     }
-    for (const choice of available[index] ?? []) {
-      current.push(choice);
-      visit(index + 1, tokenCount + choice.tokenCount);
-      current.pop();
+    frontier = next;
+  }
+  let best: ScoredCombination | undefined;
+  for (const scored of frontier.values()) {
+    if (best === undefined || compareCombination(scored, best) < 0) {
+      best = scored;
     }
   }
-
-  visit(0, 0);
   if (best === undefined) {
     return {
       status: "unavailable",

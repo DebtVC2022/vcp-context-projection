@@ -2,7 +2,7 @@
 source: "test/certification.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,23 +14,23 @@ tags:
 - Source file: [[test/certification.test.ts|certification.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 3.89 KB
-- Modified: 2026-08-22T10:18:25
+- Size: 6.40 KB
+- Modified: 2026-08-22T10:42:05
 
 ## Summary
-- TS sample: 147 lines, 3987 chars.
+- TS sample: 245 lines, 6549 chars.
 - Opening: import assert from "node:assert/strict";
-- Keywords: assert, const, certified, equal, test, combination, evaluateQuality, combinationHash, taskId, baselineSuccess
+- Keywords: assert, const, combination, combinationHash, certificate, certified, equal, publicKey, root, test
 
 ## Related files
 - [[test/certification.test.ts.core|certification.test.ts.core.md]] - same folder
 - [[test/integration.test.ts.core|integration.test.ts]] - same folder
 - [[test/artifacts.test.ts.core|artifacts.test.ts]] - same folder
+- [[test/authorization.test.ts.core|authorization.test.ts]] - same folder
 - [[test/integration.test.ts.core|integration.test.ts.core.md]] - same folder
 - [[test/artifacts.test.ts.core|artifacts.test.ts.core.md]] - same folder
 - [[test/operators.test.ts.core|operators.test.ts]] - same folder
 - [[test/projection.test.ts.core|projection.test.ts]] - same folder
-- [[test/operators.test.ts.core|operators.test.ts.core.md]] - same folder
 
 ## Graph tags
 - #core-file/code-project-core
@@ -39,14 +39,18 @@ tags:
 ## Content preview
 ```text
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 
 import {
   combinationHash,
   evaluateEfficiency,
   evaluateQuality,
+  issueCombinationCertificate,
   netTokenSavings,
   publishEfficiencyLevel,
+  signCombinationCertificate,
+  verifyCombinationCertificate,
 } from "../src/certification.js";
 
 const combination = {
@@ -56,6 +60,8 @@ const combination = {
   operatorVersions: ["r0@1.0.0", "r1@1.0.0"],
   modelProfiles: ["planner:model-a@2026-08", "validator:model-b@2026-08"],
   adapterVersions: ["artifact:memory@1", "state:sqlite@1"],
+  tokenizerVersions: ["model-a-tokenizer@2026-08"],
+  toolProtocolVersions: ["host-tools@1.0.0"],
 };
 
 test("certification scope changes when any complete-combination binding drifts", () => {
@@ -68,23 +74,13 @@ test("certification scope changes when any complete-combination binding drifts",
   assert.notEqual(
     combinationHash({
       ...combination,
-      modelProfiles: ["planner:model-c@2026-08"],
+      tokenizerVersions: ["model-a-tokenizer@2026-09"],
     }),
     baseline,
   );
-  assert.equal(
+  assert.notEqual(
     combinationHash({
       ...combination,
-      operatorVersions: [...combination.operatorVersions].reverse(),
-    }),
-    baseline,
-  );
-});
-
-test("quality certification rejects critical violations and replay drift", () => {
-  const critical = evaluateQuality([
-    {
-      taskId: "task-1",
 ```
 
 ## Processing notes

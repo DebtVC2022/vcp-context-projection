@@ -12,7 +12,7 @@ If private vulnerability reporting is temporarily unavailable, open a public iss
 
 ## Security boundary
 
-VCP v0.1 is a process-local SDK with no runtime dependencies and no built-in network client. Release checks reject network modules, ambient network APIs, and runtime dependencies in the SDK package.
+VCP v0.1 is a process-local SDK with no runtime dependencies and no built-in network client. Release checks use an audited local-module allowlist and reject network modules, ambient network APIs, dynamic/computed module loading, child processes, and runtime dependencies in the SDK package.
 
 This claim is limited to the SDK boundary. A deployment may supply model, retrieval, state, Artifact, or action adapters with their own network behavior. Deployment-level zero egress must be enforced and tested by the host.
 

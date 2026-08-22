@@ -2,7 +2,7 @@
 source: "src/safety.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[src/safety.ts|safety.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 13.62 KB
-- Modified: 2026-08-22T10:16:05
+- Size: 14.27 KB
+- Modified: 2026-08-22T10:58:25
 
 ## Summary
-- TS sample: 469 lines, 13949 chars.
+- TS sample: 487 lines, 14616 chars.
 - Opening: import type { ArtifactStore } from "./artifacts.js";
-- Keywords: const, unit, undefined, item, passed, input, source, obligations, unitId, verdict
+- Keywords: const, unit, passed, undefined, item, input, source, obligations, unitId, output
 
 ## Related files
 - [[src/safety.ts.core|safety.ts.core.md]] - same folder
@@ -48,6 +48,7 @@ import type {
   ObligationKind,
   ObligationVerdict,
   PreservationObligation,
+  SourceRef,
 } from "./protocol.js";
 
 export interface ObligationInput {
@@ -75,7 +76,7 @@ export interface AcceptanceEvidence {
   criterionId: string;
   status: "failed" | "passed";
   validator: "host" | "model";
-  sourceRefs: import("./protocol.js").SourceRef[];
+  sourceRefs: SourceRef[];
 }
 
 function obligation(
@@ -83,7 +84,8 @@ function obligation(
   kind: ObligationKind,
   subjectIds: string[],
 ): PreservationObligation {
-  return { obligationId, kind, mandatory: true, subje
+  return { obligationId, kind, mandatory: true, subjectIds };
+}
 ```
 
 ## Processing notes

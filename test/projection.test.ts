@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { MemoryArtifactStore } from "../src/artifacts.js";
+import {
+  AuthorizationError,
+  authorizationClaims,
+  type ProjectionAuthorization,
+} from "../src/authorization.js";
 import { canonicalDigest, canonicalJson } from "../src/canonical.js";
 import { offloadArtifact } from "../src/operators.js";
 import {
@@ -14,6 +19,7 @@ import type {
   ProjectionComponent,
   RiskLevel,
 } from "../src/protocol.js";
+import { createTestAuthorization } from "./support/authorization.js";
 
 function countTokens(text: string): number {
   return Math.ceil(text.length / 4);
@@ -65,7 +71,16 @@ function choice(
     utility: outputUnits.length,
     proofEvidence: [],
     attestation: {
-      operatorId: "test." + riskLevel.toLowerCase(),
+      operatorId:
+        riskLevel === "RAW"
+          ? "vcp.raw.identity"
+          : riskLevel === "R0"
+            ? "vcp.r0.exact-dedupe"
+            : riskLevel === "R1"
+              ? "vcp.r1.artifact-offload"
+              : riskLevel === "R2"
+                ? "vcp.r2.extract-span"
+                : "test.r3",
       operatorVersion: "1.0.0",
       inputDigest: canonicalDigest(sourceUnits),
       outputDigest: canonicalDigest(outputUnits),
@@ -91,11 +106,13 @@ function baseInput(
   units: ContextUnit[],
   components: ProjectionComponent[],
 ) {
+  const authorization = createTestAuthorization();
+  const claims = authorizationClaims(authorization);
   return {
     transactionId: "tx-0001",
     snapshotHash: canonicalDigest("snapshot-7"),
-    policyHash: canonicalDigest("policy-2"),
-    combinationHash: canonicalDigest("combination-3"),
+    policyHash: claims.policyHash,
+    combinationHash: claims.combinationHash,
     units,
     components,
     atomicGroups: [],
@@ -104,8 +121,65 @@ function baseInput(
     inputTokens: 250,
     executionTokens: 7,
     knownCriticalExtensions: [],
+    authorization,
   };
 }
+
+test("transaction rejects an authorization not issued by the SDK", async () => {
+  const evidence = unit("evidence");
+  const components = [
+    component("evidence-component", [evidence], [
+      choice("evidence-component", "evidence-raw", "RAW", 10, [evidence]),
+    ]),
+  ];
+
+  await assert.rejects(
+    new ProjectionTransaction().run({
+      ...baseInput([evidence], components),
+      authorization: {} as ProjectionAuthorization,
+    }),
+    (error: unknown) =>
+      error instanceof AuthorizationError &&
+      error.code === "INVALID_AUTHORIZATION",
+  );
+});
+
+test("transaction rejects a candidate disabled by the signed policy", async () => {
+  const evidence = unit("evidence");
+  const extracted = { ...evidence, payload: { text: "evi" } };
+  const components = [
+    component("evidence-component", [evidence], [
+      choice("evidence-component", "evidence-raw", "RAW", 100, [evidence]),
+      choice(
+        "evidence-component",
+        "evidence-r2",
+        "R2",
+        10,
+        [evidence],
+        [extracted],
+      ),
+    ]),
+  ];
+
+  const authorization = createTestAuthorization({
+    enabledRiskLevels: ["RAW", "R0"],
+    enabledOperatorVersions: [
+      "vcp.raw.identity@1.0.0",
+      "vcp.r0.exact-dedupe@1.0.0",
+    ],
+  });
+  const claims = authorizationClaims(authorization);
+  const result = await new ProjectionTransaction().run({
+    ...baseInput([evidence], components),
+    authorization,
+    policyHash: claims.policyHash,
+    combinationHash: claims.combinationHash,
+    tokenBudget: { hard: 10 },
+  });
+
+  assert.equal(result.status, "rejected");
+  assert.equal(result.code, "SafeCompactionUnavailable");
+});
 
 test("transaction atomically returns bound envelope, manifest, and safety case", async () => {
   const store = new MemoryArtifactStore(
@@ -234,6 +308,108 @@ test("invalid candidate evidence can only fall back at the same or safer risk", 
   );
 });
 
+test("operator attestations must bind the exact source input", async () => {
+  const evidence = unit("evidence");
+  const invalid = choice(
+    "evidence-component",
+    "a-invalid-input-r0",
+    "R0",
+    10,
+    [evidence],
+  );
+  invalid.attestation.inputDigest = canonicalDigest("different-source");
+  const raw = choice(
+    "evidence-component",
+    "evidence-raw",
+    "RAW",
+    100,
+    [evidence],
+  );
+
+  const result = await new ProjectionTransaction().run({
+    ...baseInput(
+      [evidence],
+      [component("evidence-component", [evidence], [raw, invalid])],
+    ),
+    tokenBudget: { hard: 10 },
+  });
+
+  assert.equal(result.status, "rejected");
+});
+
+test("unknown proof types fail closed", async () => {
+  const evidence = unit("evidence");
+  const invalid = choice(
+    "evidence-component",
+    "a-unknown-proof-r0",
+    "R0",
+    10,
+    [evidence],
+  );
+  invalid.proofEvidence = [
+    {
+      obligationId: "operator:evidence-component",
+      proofType: "model_magic" as "structural",
+      digest: canonicalDigest("invented-proof"),
+    },
+  ];
+  invalid.attestation.proofRefs = invalid.proofEvidence.map(
+    (proof) => proof.digest,
+  );
+  const raw = choice(
+    "evidence-component",
+    "evidence-raw",
+    "RAW",
+    100,
+    [evidence],
+  );
+
+  const result = await new ProjectionTransaction().run({
+    ...baseInput(
+      [evidence],
+      [component("evidence-component", [evidence], [raw, invalid])],
+    ),
+    tokenBudget: { hard: 10 },
+  });
+
+  assert.equal(result.status, "rejected");
+});
+
+test("an authorized R2 label cannot bless a non-extractive rewrite", async () => {
+  const evidence = unit("evidence", {
+    payload: { text: "source text that must remain reachable" },
+  });
+  const invented = {
+    ...evidence,
+    payload: { text: "invented conclusion" },
+  };
+  const invalid = choice(
+    "evidence-component",
+    "a-invented-r2",
+    "R2",
+    10,
+    [evidence],
+    [invented],
+  );
+  const raw = choice(
+    "evidence-component",
+    "evidence-raw",
+    "RAW",
+    100,
+    [evidence],
+  );
+
+  const result = await new ProjectionTransaction().run({
+    ...baseInput(
+      [evidence],
+      [component("evidence-component", [evidence], [raw, invalid])],
+    ),
+    tokenBudget: { hard: 10 },
+  });
+
+  assert.equal(result.status, "rejected");
+});
+
 test("failed recovery never exposes a partial envelope or manifest", async () => {
   const store = new MemoryArtifactStore(
     new TextEncoder().encode("deployment-key"),
@@ -266,7 +442,7 @@ test("failed recovery never exposes a partial envelope or manifest", async () =>
   );
 });
 
-test("a compressed rewrite of authoritative user text is rejected", async () => {
+test("a compressed rewrite of authoritative user text is rejected before commit", async () => {
   const directive = unit("directive", {
     kind: "directive",
     authority: "user",
@@ -295,9 +471,39 @@ test("a compressed rewrite of authoritative user text is rejected", async () => 
 
   assert.equal(result.status, "rejected");
   assert.equal(result.safetyCase.finalVerdict, "reject");
+  assert.equal("envelope" in result, false);
+  assert.equal("manifest" in result, false);
+});
+
+test("a candidate cannot hide an unknown critical source extension", async () => {
+  const evidence = unit("extended-evidence", {
+    criticalExtensions: ["vendor/unknown-safety-v1"],
+  });
+  const stripped = { ...evidence };
+  delete stripped.criticalExtensions;
+  const components = [
+    component("evidence-component", [evidence], [
+      choice("evidence-component", "evidence-raw", "RAW", 100, [evidence]),
+      choice(
+        "evidence-component",
+        "evidence-r2-stripped",
+        "R2",
+        10,
+        [evidence],
+        [stripped],
+      ),
+    ]),
+  ];
+
+  const result = await new ProjectionTransaction().run({
+    ...baseInput([evidence], components),
+    tokenBudget: { hard: 10 },
+  });
+
+  assert.equal(result.status, "rejected");
   assert.equal(
     result.safetyCase.verdicts.some(
-      (item) => item.kind === "EXACT_TEXT" && item.status === "Fail",
+      (item) => item.kind === "EXTENSION_CLOSURE" && item.status === "Fail",
     ),
     true,
   );

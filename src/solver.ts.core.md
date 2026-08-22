@@ -2,7 +2,7 @@
 source: "src/solver.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T10:22:19"
+generated: "2026-08-22T11:06:17"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,13 @@ tags:
 - Source file: [[src/solver.ts|solver.ts]]
 - Folder index: [[src/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 11.44 KB
-- Modified: 2026-08-22T09:46:04
+- Size: 11.79 KB
+- Modified: 2026-08-22T10:53:36
 
 ## Summary
-- TS sample: 417 lines, 11716 chars.
+- TS sample: 429 lines, 12068 chars.
 - Opening: import { canonicalDigest } from "./canonical.js";
-- Keywords: const, left, right, choice, string, candidate, component, componentId, tokenCount, candidateId
+- Keywords: const, left, right, string, candidate, choice, component, componentId, choices, tokenCount
 
 ## Related files
 - [[src/solver.ts.core|solver.ts.core.md]] - same folder
