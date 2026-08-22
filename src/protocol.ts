@@ -119,6 +119,7 @@ export type VerdictStatus = "Fail" | "Missing" | "NotEvaluated" | "Pass";
 
 export interface ObligationVerdict {
   obligationId: string;
+  kind: ObligationKind;
   status: VerdictStatus;
   reason: string;
   proofRefs: string[];
@@ -155,6 +156,7 @@ export interface CompressionChoice {
   utility: number;
   proofEvidence: ProofEvidence[];
   attestation: OperatorAttestation;
+  artifactRefs?: ArtifactRef[];
 }
 
 export interface ProjectionComponent {
