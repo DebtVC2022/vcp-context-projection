@@ -30,7 +30,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node scripts/run-tests.mjs",
     "format:check": "node scripts/check-format.mjs",
-    "check:networkless": "node scripts/check-networkless.mjs",
+    "check:networkless": "npm run build --silent && node scripts/check-networkless.mjs",
     "example": "npm run build && node dist/examples/basic.js"
   },
   "keywords": [
