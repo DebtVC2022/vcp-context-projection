@@ -2,7 +2,7 @@
 source: "tsconfig.test.json"
 core_kind: "code_project_core"
 file_type: "json"
-generated: "2026-08-22T11:49:12"
+generated: "2026-08-24T14:42:25"
 tags:
   - core-file
   - code-project-core
@@ -14,8 +14,8 @@ tags:
 - Source file: [[tsconfig.test.json|tsconfig.test.json]]
 - Folder index: [[资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 250 B
-- Modified: 2026-08-22T09:29:50
+- Size: 260 B
+- Modified: 2026-08-24T14:41:47
 
 ## Summary
 - JSON object with 4 top-level keys.
@@ -46,13 +46,13 @@ tags:
   },
   "include": [
     "src/**/*.ts",
-    "test/**/*.ts"
+    "test/**/*.ts",
+    "benchmarks/**/*.ts"
   ],
   "exclude": [
     "dist",
     ".test-dist",
-    "node_modules",
-    "examples"
+    "node_modules"
   ]
 }
 ```

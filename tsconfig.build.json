@@ -6,6 +6,6 @@
     "declarationMap": true,
     "sourceMap": true
   },
-  "include": ["src/**/*.ts", "examples/**/*.ts"],
+  "include": ["src/**/*.ts", "examples/**/*.ts", "benchmarks/**/*.ts"],
   "exclude": ["test", "dist", ".test-dist", "node_modules"]
 }

@@ -36,6 +36,7 @@
     "check:networkless": "npm run build --silent && node scripts/check-networkless.mjs",
     "example": "npm run build && node dist/examples/basic.js",
     "quickstart": "npm run build && node dist/examples/quickstart.js",
+    "benchmark": "npm run build && node dist/benchmarks/coding-agent.js",
     "prepare": "npm run build",
     "prepack": "npm run build"
   },

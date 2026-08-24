@@ -15,6 +15,11 @@
     "rewriteRelativeImportExtensions": true,
     "rootDir": "."
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "examples/**/*.ts"],
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "examples/**/*.ts",
+    "benchmarks/**/*.ts"
+  ],
   "exclude": ["dist", ".test-dist", "node_modules"]
 }
