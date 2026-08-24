@@ -35,6 +35,7 @@
     "format:check": "node scripts/check-format.mjs",
     "check:networkless": "npm run build --silent && node scripts/check-networkless.mjs",
     "example": "npm run build && node dist/examples/basic.js",
+    "quickstart": "npm run build && node dist/examples/quickstart.js",
     "prepare": "npm run build",
     "prepack": "npm run build"
   },

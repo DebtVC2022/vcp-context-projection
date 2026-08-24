@@ -2,7 +2,7 @@
 source: "package.json"
 core_kind: "code_project_core"
 file_type: "json"
-generated: "2026-08-22T11:49:12"
+generated: "2026-08-24T14:37:48"
 tags:
   - core-file
   - code-project-core
@@ -14,12 +14,13 @@ tags:
 - Source file: [[package.json|package.json]]
 - Folder index: [[资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 1.73 KB
-- Modified: 2026-08-22T11:47:14
+- Size: 1.80 KB
+- Modified: 2026-08-24T14:30:36
 
 ## Summary
 - JSON object with 17 top-level keys.
 - Top keys: name, version, description, type, license, private, engines, main, types, exports, files, scripts, keywords, repository, bugs
+- Adds the executable `quickstart` script for the verified local demonstration.
 
 ## Related files
 - [[package-lock.json.core|package-lock.json]] - same folder
@@ -74,6 +75,7 @@ tags:
     "format:check": "node scripts/check-format.mjs",
     "check:networkless": "npm run build --silent && node scripts/check-networkless.mjs",
     "example": "npm run build && node dist/examples/basic.js",
+    "quickstart": "npm run build && node dist/examples/quickstart.js",
     "prepare": "npm run build",
     "prepack": "npm run build"
   },
