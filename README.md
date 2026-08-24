@@ -6,6 +6,8 @@ English | [简体中文](./README.zh-CN.md)
 
 > **Source-available license:** this repository is not OSI open source. PolyForm Noncommercial 1.0.0 covers permitted noncommercial use. Commercial evaluation, production use, and commercial distribution require a separate written license.
 
+![VCP — Verifiable Context Projection. Reversible context compaction for coding agents.](./assets/social-preview.png)
+
 Verifiable, reversible context compaction for coding agents — without rewriting user instructions or losing provenance.
 
 Long coding sessions accumulate repeated diagnostics, tool logs, unresolved alternatives, and large attachments. Removing the wrong text can silently change the task. VCP treats compaction as a fail-closed transaction: preserve authoritative units, project replaceable material, prove the preservation obligations, and commit an envelope, manifest, and safety case together.
