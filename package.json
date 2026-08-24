@@ -23,6 +23,7 @@
     "dist/benchmarks",
     "docs/api.md",
     "benchmarks/README.md",
+    "assets/social-preview.png",
     "schemas/vcp-protocol.schema.json",
     "README.md",
     "README.zh-CN.md",

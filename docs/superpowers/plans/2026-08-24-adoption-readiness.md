@@ -67,7 +67,7 @@ tags:
 - Produces: `runQuickstart(): Promise<QuickstartReport>`
 - `QuickstartReport` includes `status`, `directivePreserved`, `artifactRecovered`, `bindingsVerified`, `inputTokens`, `outputTokens`, `artifactCount`, and `scope: "non_production_demo"`.
 
-- [ ] **Step 1: Write the failing Quickstart behavior test**
+- [x] **Step 1: Write the failing Quickstart behavior test**
 
 ```ts
 test("quickstart preserves the directive and recovers the build log", async () => {
@@ -82,21 +82,21 @@ test("quickstart preserves the directive and recovers the build log", async () =
 });
 ```
 
-- [ ] **Step 2: Run RED**
+- [x] **Step 2: Run RED**
 
 Run: `npm test -- examples`
 
 Expected: TypeScript compilation fails because `examples/quickstart.ts` does not exist.
 
-- [ ] **Step 3: Implement the isolated demonstration authority**
+- [x] **Step 3: Implement the isolated demonstration authority**
 
 Move the existing example-only key, PolicyPack, combination and synthetic quality fixture into `createDemoAuthorization()`. Use ephemeral Ed25519 roots and the literal quality reason `Synthetic demo fixture; not production certification.` Do not add any export from `src/index.ts`.
 
-- [ ] **Step 4: Implement the Quickstart report**
+- [x] **Step 4: Implement the Quickstart report**
 
 `runQuickstart()` constructs one exact user directive and one realistic compiler log, selects RAW plus R1 Artifact offload candidates, commits through `ProjectionTransaction`, recovers the Artifact bytes and verifies `verifyProjectionBindings(result)`. Direct execution prints the returned object as JSON.
 
-- [ ] **Step 5: Run GREEN**
+- [x] **Step 5: Run GREEN**
 
 Run: `npm test -- examples && npm run quickstart`
 
@@ -117,7 +117,7 @@ Expected: the test passes and the command emits a committed non-production repor
 - Produces: `runCodingAgentBenchmark(): Promise<CodingAgentBenchmarkReport>`
 - The report includes `scope: "mechanical_only"`, `qualityStatus: "not_evaluated"`, projection verdicts, recovery checks and a complete `NetTokenMeasurement`.
 
-- [ ] **Step 1: Write the failing benchmark contract test**
+- [x] **Step 1: Write the failing benchmark contract test**
 
 ```ts
 test("benchmark counts verification overhead without claiming quality", async () => {
@@ -138,23 +138,23 @@ test("benchmark counts verification overhead without claiming quality", async ()
 });
 ```
 
-- [ ] **Step 2: Run RED**
+- [x] **Step 2: Run RED**
 
 Run: `npm test -- benchmark`
 
 Expected: compilation fails because the benchmark module does not exist.
 
-- [ ] **Step 3: Implement the benchmark**
+- [x] **Step 3: Implement the benchmark**
 
 Use a coding-Agent trace containing an exact task directive, repository rule, repeated diagnostic evidence, unresolved implementation alternatives and a large build log. Use real R0 and R1 operators. Count the serialized manifest and safety case as verification tokens, count Artifact restoration bytes as restoration tokens, and call `netTokenSavings()` with every field populated.
 
-- [ ] **Step 4: Run GREEN and capture reproducible output**
+- [x] **Step 4: Run GREEN and capture reproducible output**
 
 Run: `npm test -- benchmark && npm run benchmark`
 
 Expected: tests pass and JSON output explicitly separates mechanical evidence from model quality.
 
-- [ ] **Step 5: Document the method**
+- [x] **Step 5: Document the method**
 
 Write `benchmarks/README.md` with fixture description, token-counter limitation, exact command, field definitions, current output, and the statement that the 30% target is not certified by this benchmark.
 
@@ -171,23 +171,23 @@ Write `benchmarks/README.md` with fixture description, token-counter limitation,
 **Interfaces:**
 - Produces: `npm run quickstart`, `npm run benchmark`, and an OIDC release workflow.
 
-- [ ] **Step 1: Preserve the current Chinese entry point**
+- [x] **Step 1: Preserve the current Chinese entry point**
 
 Copy the existing Chinese README content into `README.zh-CN.md`, update its language switch and replace the incomplete integration snippet with the executable Quickstart command.
 
-- [ ] **Step 2: Write the English README**
+- [x] **Step 2: Write the English README**
 
 Lead with the user failure mode, VCP's reversible/fail-closed distinction, verified facts, language switch and Quickstart. Add a fair comparison table, benchmark limitation, architecture diagram, use/non-use cases, package/license warning and contribution paths.
 
-- [ ] **Step 3: Harden npm metadata**
+- [x] **Step 3: Harden npm metadata**
 
 Set `license` to `SEE LICENSE IN LICENSE`, add `publishConfig.access = "public"`, include both READMEs and benchmark docs in the package, and add `quickstart` and `benchmark` scripts. Retain zero `dependencies`.
 
-- [ ] **Step 4: Add trusted publishing and update CI actions**
+- [x] **Step 4: Add trusted publishing and update CI actions**
 
 Create a release-triggered workflow using GitHub-hosted Ubuntu, Node 24, `contents: read`, `id-token: write`, full release gates and `npm publish`. Update checkout/setup-node actions to the current Node-24 runtime major used by official npm documentation.
 
-- [ ] **Step 5: Verify the release surface**
+- [x] **Step 5: Verify the release surface**
 
 Run: `npm run format:check && npm run typecheck && npm pack --dry-run --json`
 
@@ -205,19 +205,19 @@ Expected: both READMEs and benchmark documentation are packed, all scripts resol
 - Create: `ROADMAP.md`
 - Modify: `CONTRIBUTING.md`
 
-- [ ] **Step 1: Add structured Issue forms**
+- [x] **Step 1: Add structured Issue forms**
 
 Require reproduction evidence for bugs, host/framework and trust-boundary details for integrations, and baseline/projected artifacts plus acceptance criteria for benchmark submissions. Blank issues remain disabled; security reports link to `SECURITY.md`.
 
-- [ ] **Step 2: Add the PR checklist**
+- [x] **Step 2: Add the PR checklist**
 
 Require scope, tests, safety-boundary impact, network/runtime-dependency declaration, documentation, license/CLA acknowledgement and reproducible verification commands.
 
-- [ ] **Step 3: Add Roadmap and conduct boundary**
+- [x] **Step 3: Add Roadmap and conduct boundary**
 
 Publish launch-readiness, first integration and real quality-benchmark milestones. State non-goals and avoid delivery dates or unverified performance promises. Add a concise Contributor Covenant-compatible conduct file and contact path.
 
-- [ ] **Step 4: Validate GitHub YAML and links**
+- [x] **Step 4: Validate GitHub YAML and links**
 
 Parse every YAML file, verify Markdown link targets, and run `git diff --check`.
 
@@ -227,15 +227,15 @@ Parse every YAML file, verify Markdown link targets, and run `git diff --check`.
 - Create: `assets/social-preview.png`
 - Modify: `README.md`
 
-- [ ] **Step 1: Generate the visual source**
+- [x] **Step 1: Generate the visual source**
 
 Use built-in image generation for a restrained dark technical background showing a protected context stream, immutable evidence blocks and a reversible projection path. No third-party logos, no percentage claims and no generated text.
 
-- [ ] **Step 2: Add deterministic copy and size the card**
+- [x] **Step 2: Add deterministic copy and size the card**
 
 Create a 1280×640 PNG under 1 MB with exact text `VCP` and `Verifiable Context Projection`, plus the subtitle `Reversible context compaction for coding agents`.
 
-- [ ] **Step 3: Inspect and validate**
+- [x] **Step 3: Inspect and validate**
 
 Verify exact text, contrast, card-scale legibility, dimensions, file size and absence of unintended marks. Link the image from the README and retain it in the repository.
 
@@ -247,17 +247,17 @@ Verify exact text, contrast, card-scale legibility, dimensions, file size and ab
 - Create or refresh: generated `.core.md` sidecars for new non-Markdown/code/config files
 - Modify: nearest folder `资料索引.md` files
 
-- [ ] **Step 1: Refresh project graph support**
+- [x] **Step 1: Refresh project graph support**
 
 Run the Obsidian core-note refresh against the isolated project root, then preserve curated indexes while adding Quickstart, benchmark, Roadmap, community and social-preview navigation.
 
-- [ ] **Step 2: Run full local verification**
+- [x] **Step 2: Run full local verification**
 
 Run: `npm ci && npm run format:check && npm run typecheck && npm test && npm audit --audit-level=moderate && npm run check:networkless && npm run build && npm run quickstart && npm run benchmark && npm pack --dry-run --json`
 
 Expected: every command exits 0, all tests pass, audit reports zero vulnerabilities and the runtime package remains networkless.
 
-- [ ] **Step 3: Validate graph and Git state**
+- [x] **Step 3: Validate graph and Git state**
 
 Run project-level Obsidian validation, strict UTF-8 checks, Markdown link checks, `git diff --check`, staged-scope review and `git status --short`.
 
@@ -284,4 +284,3 @@ Confirm the package name again, require an authenticated owner session for the f
 - [ ] **Step 5: Publish repository changes after authorization**
 
 Review the exact diff and commits, then push the feature branch and create at most one draft PR against `main`. Do not merge or retag v0.1.0 without separate authorization.
-

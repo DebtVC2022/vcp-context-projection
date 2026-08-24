@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 - Made English the default repository entry point and preserved the Chinese guide separately.
 - Added an OIDC trusted-publishing workflow and expanded package contents for npm distribution.
 - Added structured issue forms, a pull-request checklist, a public Roadmap, and contributor conduct guidance.
+- Added a repository social preview with generated-asset provenance and exact deterministic typography.
 
 ## 0.1.0 - 2026-08-22
 

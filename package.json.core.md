@@ -2,7 +2,7 @@
 source: "package.json"
 core_kind: "code_project_core"
 file_type: "json"
-generated: "2026-08-24T14:50:11"
+generated: "2026-08-24T15:04:04"
 tags:
   - core-file
   - code-project-core
@@ -14,8 +14,8 @@ tags:
 - Source file: [[package.json|package.json]]
 - Folder index: [[资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 2.00 KB
-- Modified: 2026-08-24T14:49:25
+- Size: 2.03 KB
+- Modified: 2026-08-24T15:03:53
 
 ## Summary
 - JSON object with 18 top-level keys.
@@ -23,6 +23,7 @@ tags:
 - Adds the executable `quickstart` script for the verified local demonstration.
 - Adds the executable `benchmark` script for strict mechanical accounting.
 - Declares the custom license file and public npm publication with provenance.
+- Packages the social-preview asset referenced by the English README.
 
 ## Related files
 - [[package-lock.json.core|package-lock.json]] - same folder
@@ -65,6 +66,7 @@ tags:
     "dist/benchmarks",
     "docs/api.md",
     "benchmarks/README.md",
+    "assets/social-preview.png",
     "schemas/vcp-protocol.schema.json",
     "README.md",
     "README.zh-CN.md",
