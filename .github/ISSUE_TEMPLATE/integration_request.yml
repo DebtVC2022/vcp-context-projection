@@ -1,0 +1,63 @@
+name: Integration request
+description: Propose a concrete coding-Agent or host integration for VCP.
+title: "[Integration]: "
+labels: ["integration"]
+body:
+  - type: input
+    id: host
+    attributes:
+      label: Agent framework or host
+      description: Name the framework, runtime, version, and integration point.
+      placeholder: Framework name, version, and middleware or dispatch boundary
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: User scenario
+      description: Describe the real coding-Agent workflow and the context failure you need to prevent.
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Trust and adapter boundaries
+      description: Identify who supplies model, retrieval, StateStore, ArtifactStore, action, and signing capabilities.
+    validations:
+      required: true
+  - type: dropdown
+    id: egress
+    attributes:
+      label: Deployment egress requirement
+      options:
+        - SDK zero network; host adapters may use network
+        - Entire deployment must be zero egress
+        - Network boundary is not yet known
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data, retention, and recovery constraints
+      description: Explain sensitive data classes, Artifact durability, retention, deletion authority, and recovery expectations.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable conditions that would make the integration useful and safe.
+      placeholder: "- [ ] Exact user directives remain unchanged\n- [ ] ..."
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I understand VCP does not include a hosted model or retrieval service.
+          required: true
+        - label: I will not post secrets, customer data, or security vulnerabilities here.
+          required: true
+        - label: I agree to follow the repository Code of Conduct.
+          required: true

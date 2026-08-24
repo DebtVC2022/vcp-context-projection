@@ -8,6 +8,7 @@ All notable changes to this project are documented here.
 - Added a reproducible coding-agent mechanical benchmark with complete token-cost accounting and explicit quality disclaimers.
 - Made English the default repository entry point and preserved the Chinese guide separately.
 - Added an OIDC trusted-publishing workflow and expanded package contents for npm distribution.
+- Added structured issue forms, a pull-request checklist, a public Roadmap, and contributor conduct guidance.
 
 ## 0.1.0 - 2026-08-22
 
