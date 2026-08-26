@@ -52,7 +52,7 @@ The Quickstart uses a clearly named `createDemoAuthorization()` helper under `ex
 
 ### Benchmark boundary
 
-The benchmark runs realistic, local coding-Agent context fixtures through built-in mechanical operators. It reports input tokens, projected context tokens, compression execution tokens, retrieval/restoration/verification overhead, total projected cost, net saved tokens and net savings ratio. Verification overhead includes the serialized manifest and safety case so metadata is not omitted from the measurement.
+The benchmark runs realistic, local coding-Agent context fixtures through built-in mechanical operators. It reports input tokens, the complete canonical `ContextEnvelope`, compression execution tokens, retrieval/restoration/verification overhead, total projected cost, net saved tokens and net savings ratio. Verification overhead includes the serialized manifest and safety case so protocol metadata is not omitted from the measurement.
 
 The benchmark output labels its result `mechanical_only` and its quality status `not_evaluated`. A positive token result is not promoted as a certified efficiency level.
 
@@ -74,4 +74,3 @@ The social-preview image is a project-bound PNG with a wide GitHub-safe composit
 - GitHub community profile includes contribution, conduct, issue and PR entry points.
 - The preview PNG is under 1 MB, at least 640×320 and visually legible at card scale.
 - Existing local gates and all new tests pass; the SDK networkless gate remains green.
-

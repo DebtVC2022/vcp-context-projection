@@ -1,6 +1,6 @@
 {
   "name": "vcp-context-projection",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Proof-checked, non-destructive context projection for tool-using agents.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",

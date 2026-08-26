@@ -41,6 +41,13 @@ export interface CodingAgentBenchmarkReport {
     duplicateDiagnosticCount: number;
     buildLogBytes: number;
   };
+  accountingBasis: {
+    tokenCounter: "ceil_utf16_code_units_div_4";
+    baselineResult: "raw_operator_payloads";
+    projectedResult: "canonical_context_envelope";
+    restoration: "complete_recovered_artifact";
+    verification: "canonical_manifest_plus_safety_case";
+  };
   cost: BenchmarkTokenCost;
   measurement: NetTokenMeasurement;
 }
@@ -60,7 +67,7 @@ function payloadText(unit: ContextUnit | undefined): string | undefined {
   ) {
     return undefined;
   }
-  const text = unit.payload["text"];
+  const text = unit.payload.text;
   return typeof text === "string" ? text : undefined;
 }
 
@@ -273,7 +280,7 @@ export async function runCodingAgentBenchmark(): Promise<CodingAgentBenchmarkRep
     (unit) => unit.unitId === repositoryRule.unitId,
   );
   const cost: BenchmarkTokenCost = {
-    projectedResultTokens: result.envelope.tokenAccounting.outputTokens,
+    projectedResultTokens: countTokens(canonicalJson(result.envelope)),
     compressionExecutionTokens:
       result.envelope.tokenAccounting.executionTokens,
     retrievalTokens: 0,
@@ -309,6 +316,13 @@ export async function runCodingAgentBenchmark(): Promise<CodingAgentBenchmarkRep
     fixture: {
       duplicateDiagnosticCount,
       buildLogBytes: new TextEncoder().encode(buildLogText).byteLength,
+    },
+    accountingBasis: {
+      tokenCounter: "ceil_utf16_code_units_div_4",
+      baselineResult: "raw_operator_payloads",
+      projectedResult: "canonical_context_envelope",
+      restoration: "complete_recovered_artifact",
+      verification: "canonical_manifest_plus_safety_case",
     },
     cost,
     measurement,

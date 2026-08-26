@@ -2,7 +2,7 @@
 source: "scripts/networkless-scanner.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:49:12"
+generated: "2026-08-26T16:09:16"
 tags:
   - core-file
   - code-project-core
@@ -14,11 +14,12 @@ tags:
 - Source file: [[scripts/networkless-scanner.ts|networkless-scanner.ts]]
 - Folder index: [[scripts/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 6.27 KB
-- Modified: 2026-08-22T11:47:49
+- Size: 6.60 KB
+- Modified: 2026-08-24T15:19:06
 
 ## Summary
-- TS sample: 260 lines, 6425 chars.
+- Defines the release executable roots and conservatively scans their TypeScript ASTs.
+- Permits only audited local modules and the narrow `process.argv` entrypoint access while keeping runtime module discovery forbidden.
 - Opening: import * as ts from "typescript-compiler-api";
 - Keywords: node, path, capability, detail, const, source, violations, specifier, string, undefined
 
@@ -51,6 +52,12 @@ export interface NetworkCapabilityViolation {
   capability: string;
   detail: string;
 }
+
+export const RELEASE_EXECUTABLE_ROOTS = [
+  "src",
+  "examples",
+  "benchmarks",
+] as const;
 
 const FORBIDDEN_MODULES = new Set([
   "child_process",

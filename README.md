@@ -41,7 +41,7 @@ The command uses an ephemeral, explicitly non-production trust fixture. These in
 }
 ```
 
-The run keeps the user directive byte-for-byte, writes a repeated compiler log to an Artifact before committing its reference, restores the original bytes, and verifies that the final artifacts remain cryptographically bound. Run-specific SHA-256 digests are also printed.
+The run keeps the user directive byte-for-byte, writes a repeated compiler log to an Artifact before committing its reference, restores the original bytes, and verifies that the final artifacts remain cryptographically bound. Run-specific SHA-256 digests are also printed. The displayed token values use the demo's deterministic `ceil(UTF-16 code units / 4)` estimator, not a provider tokenizer.
 
 The npm trusted-publishing workflow is included, but the first registry publication is still pending. Until then, install the repository source directly:
 
@@ -70,10 +70,10 @@ The deterministic synthetic coding-agent fixture charges the projected result, c
 
 | Measurement | Tokens |
 |---|---:|
-| Raw baseline | 21,202 |
-| Complete projected cost | 15,941 |
-| Net saved | 5,261 |
-| Net savings | 24.81% |
+| Raw payload baseline | 21,202 |
+| Complete projected cost | 16,638 |
+| Net saved | 4,564 |
+| Net savings | 21.53% |
 
 This is `mechanical_only`; model quality is `not_evaluated`. The single fixture does not meet or certify the project's 30% median commercial hypothesis. See the [method, fixture, and complete output](./benchmarks/README.md).
 
@@ -135,21 +135,21 @@ npm run benchmark
 npm pack --dry-run
 ```
 
-The lower-level end-to-end example is [`examples/basic.ts`](./examples/basic.ts). The public API and trust boundaries are documented in [`docs/api.md`](./docs/api.md).
+The lower-level end-to-end example is [`examples/basic.ts`](https://github.com/DebtVC2022/vcp-context-projection/blob/main/examples/basic.ts). The public API and trust boundaries are documented in [`docs/api.md`](./docs/api.md).
 
 ## Documentation
 
-- [Protocol and data model](./03-协议与数据模型.md)
-- [Safety case and operators](./04-投影安全案例与算子.md)
-- [Multi-agent state and side-effect boundary](./05-多Agent状态与副作用边界.md)
-- [Certification and evaluation](./06-认证与评测.md)
-- [Acceptance criteria and test matrix](./10-验收标准与测试矩阵.md)
+- [Protocol and data model](https://github.com/DebtVC2022/vcp-context-projection/blob/main/03-协议与数据模型.md)
+- [Safety case and operators](https://github.com/DebtVC2022/vcp-context-projection/blob/main/04-投影安全案例与算子.md)
+- [Multi-agent state and side-effect boundary](https://github.com/DebtVC2022/vcp-context-projection/blob/main/05-多Agent状态与副作用边界.md)
+- [Certification and evaluation](https://github.com/DebtVC2022/vcp-context-projection/blob/main/06-认证与评测.md)
+- [Acceptance criteria and test matrix](https://github.com/DebtVC2022/vcp-context-projection/blob/main/10-验收标准与测试矩阵.md)
 - [JSON Schema](./schemas/vcp-protocol.schema.json)
 
 ## Security, contribution, and licensing
 
 - Report vulnerabilities through the private channel described in [SECURITY.md](./SECURITY.md).
-- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening code contributions; a completed CLA is required before merge.
+- Read [CONTRIBUTING.md](https://github.com/DebtVC2022/vcp-context-projection/blob/main/CONTRIBUTING.md) before opening code contributions; a completed CLA is required before merge.
 - Noncommercial source terms are in [LICENSE](./LICENSE).
 - Commercial evaluation and licensing boundaries are summarized in [COMMERCIAL-LICENSE.md](./COMMERCIAL-LICENSE.md).
 

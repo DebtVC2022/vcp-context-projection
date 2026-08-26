@@ -8,5 +8,5 @@ tags: [core-file, code-project-core, security-gate]
 # check-networkless.mjs
 
 - Source: [[scripts/check-networkless.mjs|check-networkless.mjs]]
-- Purpose: scan SDK TypeScript and package metadata for forbidden network capabilities or runtime dependencies.
+- Purpose: scan every shipped executable TypeScript root (`src`, `examples`, and `benchmarks`) plus package metadata for forbidden network capabilities or runtime dependencies.
 - Related: [[scripts/networkless-scanner.ts.core|dev-only AST scanner]], [[SECURITY|security policy]]

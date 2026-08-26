@@ -16,6 +16,12 @@ export interface NetworkCapabilityViolation {
   detail: string;
 }
 
+export const RELEASE_EXECUTABLE_ROOTS = [
+  "src",
+  "examples",
+  "benchmarks",
+] as const;
+
 const FORBIDDEN_MODULES = new Set([
   "child_process",
   "dgram",
@@ -33,6 +39,7 @@ const APPROVED_MODULES = new Set([
   "node:fs/promises",
   "node:path",
   "node:sqlite",
+  "node:url",
 ]);
 
 const AMBIENT_NETWORK_NAMES = new Set([
@@ -181,7 +188,15 @@ function scanSource(source: ScannableSource): NetworkCapabilityViolation[] {
           capability: "ambient-network-api",
           detail: node.text,
         });
-      } else if (RUNTIME_DISCOVERY_NAMES.has(node.text)) {
+      } else if (
+        RUNTIME_DISCOVERY_NAMES.has(node.text) &&
+        !(
+          node.text === "process" &&
+          ts.isPropertyAccessExpression(node.parent) &&
+          node.parent.expression === node &&
+          node.parent.name.text === "argv"
+        )
+      ) {
         violations.push({
           path: source.path,
           capability: "runtime-capability-discovery",

@@ -42,7 +42,7 @@ function payloadText(unit: ContextUnit | undefined): string | undefined {
   ) {
     return undefined;
   }
-  const text = unit.payload["text"];
+  const text = unit.payload.text;
   return typeof text === "string" ? text : undefined;
 }
 

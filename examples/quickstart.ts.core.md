@@ -2,7 +2,7 @@
 source: "examples/quickstart.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-24T14:34:39"
+generated: "2026-08-26T16:09:16"
 tags:
   - core-file
   - code-project-core
@@ -15,7 +15,7 @@ tags:
 - Folder index: [[examples/资料索引|资料索引]]
 - Core kind: `code_project_core`
 - Size: 5.02 KB
-- Modified: 2026-08-24T14:31:34
+- Modified: 2026-08-26T16:07:26
 
 ## Summary
 - Five-minute local demonstration of the real projection transaction.

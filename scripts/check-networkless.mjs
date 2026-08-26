@@ -1,10 +1,12 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 
-import { scanNetworkCapabilities } from "./networkless-scanner.ts";
+import {
+  RELEASE_EXECUTABLE_ROOTS,
+  scanNetworkCapabilities,
+} from "./networkless-scanner.ts";
 
 const projectRoot = resolve(import.meta.dirname, "..");
-const sourceRoot = join(projectRoot, "src");
 
 async function sourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -26,7 +28,12 @@ async function sourceFiles(directory) {
 const manifest = JSON.parse(
   await readFile(join(projectRoot, "package.json"), "utf8"),
 );
-const violations = scanNetworkCapabilities(await sourceFiles(sourceRoot), manifest);
+const shippedExecutableSources = (
+  await Promise.all(
+    RELEASE_EXECUTABLE_ROOTS.map((root) => sourceFiles(join(projectRoot, root))),
+  )
+).flat();
+const violations = scanNetworkCapabilities(shippedExecutableSources, manifest);
 if (violations.length > 0) {
   for (const violation of violations) {
     console.error(
@@ -35,4 +42,6 @@ if (violations.length > 0) {
   }
   process.exit(1);
 }
-console.log("Networkless gate passed: no SDK network capability or runtime dependency.");
+console.log(
+  "Networkless gate passed: no shipped network capability or runtime dependency.",
+);

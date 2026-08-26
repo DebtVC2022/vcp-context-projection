@@ -25,7 +25,7 @@ npm trusted publishing 工作流已经纳入仓库，但首次 registry 发布�
 npm install github:DebtVC2022/vcp-context-projection
 ```
 
-## v0.1.0 提供什么
+## v0.1 系列提供什么
 
 - 确定性 JSON 规范编码、SHA-256 摘要和部署键控 Artifact ID。
 - 独立 `ArtifactStore`，包括内存实现和本地内容寻址存储。
@@ -54,7 +54,7 @@ npm install github:DebtVC2022/vcp-context-projection
 npm run benchmark
 ```
 
-当前合成编程 Agent 样本在计入结果上下文、压缩执行、检索、完整 Artifact 恢复和验证开销后，得到 24.81% 的机械净节省。该结果明确标注为 `mechanical_only`，模型质量为 `not_evaluated`；它既没有达到、也没有认证 30% 中位净节省商业假设。完整方法和输出见 [`benchmarks/README.md`](./benchmarks/README.md)。
+当前合成编程 Agent 样本在计入完整 `ContextEnvelope`、压缩执行、检索、完整 Artifact 恢复和验证开销后，得到 21.53% 的机械净节省。该结果明确标注为 `mechanical_only`，模型质量为 `not_evaluated`；它既没有达到、也没有认证 30% 中位净节省商业假设。完整方法和输出见 [`benchmarks/README.md`](./benchmarks/README.md)。
 
 ## 核心提交条件
 
@@ -87,26 +87,26 @@ npm run benchmark
 npm pack --dry-run
 ```
 
-完整底层示例见 [`examples/basic.ts`](./examples/basic.ts)，API 与可信边界见 [`docs/api.md`](./docs/api.md)。
+完整底层示例见 [`examples/basic.ts`](https://github.com/DebtVC2022/vcp-context-projection/blob/main/examples/basic.ts)，API 与可信边界见 [`docs/api.md`](./docs/api.md)。
 
 ## 文档
 
 - [API 与可信边界](./docs/api.md)
-- [冻结决策基线](./00-决策基线-v0.md)
-- [产品需求规格](./01-产品需求规格.md)
-- [系统架构](./02-系统架构.md)
-- [协议与数据模型](./03-协议与数据模型.md)
-- [投影安全案例与算子](./04-投影安全案例与算子.md)
-- [多 Agent 状态与副作用边界](./05-多Agent状态与副作用边界.md)
-- [认证与评测](./06-认证与评测.md)
-- [验收标准与测试矩阵](./10-验收标准与测试矩阵.md)
-- [风险登记与开放问题](./11-风险登记与开放问题.md)
+- [冻结决策基线](https://github.com/DebtVC2022/vcp-context-projection/blob/main/00-决策基线-v0.md)
+- [产品需求规格](https://github.com/DebtVC2022/vcp-context-projection/blob/main/01-产品需求规格.md)
+- [系统架构](https://github.com/DebtVC2022/vcp-context-projection/blob/main/02-系统架构.md)
+- [协议与数据模型](https://github.com/DebtVC2022/vcp-context-projection/blob/main/03-协议与数据模型.md)
+- [投影安全案例与算子](https://github.com/DebtVC2022/vcp-context-projection/blob/main/04-投影安全案例与算子.md)
+- [多 Agent 状态与副作用边界](https://github.com/DebtVC2022/vcp-context-projection/blob/main/05-多Agent状态与副作用边界.md)
+- [认证与评测](https://github.com/DebtVC2022/vcp-context-projection/blob/main/06-认证与评测.md)
+- [验收标准与测试矩阵](https://github.com/DebtVC2022/vcp-context-projection/blob/main/10-验收标准与测试矩阵.md)
+- [风险登记与开放问题](https://github.com/DebtVC2022/vcp-context-projection/blob/main/11-风险登记与开放问题.md)
 - [JSON Schema](./schemas/vcp-protocol.schema.json)
 
 ## 安全、贡献与许可
 
 - 安全报告方式见 [SECURITY.md](./SECURITY.md)。
-- 贡献前请阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)；代码贡献合并前必须完成项目维护者提供的 CLA。
+- 贡献前请阅读 [CONTRIBUTING.md](https://github.com/DebtVC2022/vcp-context-projection/blob/main/CONTRIBUTING.md)；代码贡献合并前必须完成项目维护者提供的 CLA。
 - 默认许可为 [PolyForm Noncommercial License 1.0.0](./LICENSE)。
 - 商业评估和商业授权边界见 [COMMERCIAL-LICENSE.md](./COMMERCIAL-LICENSE.md)。
 

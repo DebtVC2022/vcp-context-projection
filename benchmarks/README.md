@@ -9,7 +9,7 @@ npm ci
 npm run benchmark
 ```
 
-The command builds the SDK and prints a JSON report. The fixture and token counter are embedded in [`coding-agent.ts`](./coding-agent.ts), so the result can be reproduced without network access.
+The command builds the SDK and prints a JSON report. The fixture and token counter are implemented in [`coding-agent.ts`](https://github.com/DebtVC2022/vcp-context-projection/blob/main/benchmarks/coding-agent.ts), so the result can be reproduced without network access.
 
 ## Fixture
 
@@ -27,11 +27,11 @@ The fixture is synthetic. Its repetition rate is designed to expose accounting b
 
 The benchmark uses the deterministic approximation `ceil(UTF-16 code units / 4)`. It is not a provider tokenizer, so absolute token values should not be compared with a model invoice.
 
-The raw projection is the baseline. The projected total includes every field accepted by `netTokenSavings()`:
+Raw operator payload rendering is the baseline. This intentionally omits deployment-specific raw-envelope metadata, which makes the reported saving conservative. The projected total includes every field accepted by `netTokenSavings()`:
 
 | Field | What is charged |
 |---|---|
-| `projectedResultTokens` | Final `ContextEnvelope` output accounting |
+| `projectedResultTokens` | Canonical serialization of the complete formal `ContextEnvelope`, including unit, provenance and Artifact-reference metadata |
 | `compressionExecutionTokens` | Model-token cost of compression; zero here because all operators are local and deterministic |
 | `retrievalTokens` | Retrieval cost; zero because the fixture performs no retrieval |
 | `restorationTokens` | The complete recovered Artifact text |
@@ -59,8 +59,15 @@ Observed on Node.js 24.18.0 with the repository at this revision:
     "duplicateDiagnosticCount": 160,
     "buildLogBytes": 50939
   },
+  "accountingBasis": {
+    "tokenCounter": "ceil_utf16_code_units_div_4",
+    "baselineResult": "raw_operator_payloads",
+    "projectedResult": "canonical_context_envelope",
+    "restoration": "complete_recovered_artifact",
+    "verification": "canonical_manifest_plus_safety_case"
+  },
   "cost": {
-    "projectedResultTokens": 155,
+    "projectedResultTokens": 852,
     "compressionExecutionTokens": 0,
     "retrievalTokens": 0,
     "restorationTokens": 12735,
@@ -68,11 +75,11 @@ Observed on Node.js 24.18.0 with the repository at this revision:
   },
   "measurement": {
     "baselineResultTokens": 21202,
-    "totalProjectedCostTokens": 15941,
-    "netSavedTokens": 5261,
-    "netSavingsRatio": 0.24813696821054618
+    "totalProjectedCostTokens": 16638,
+    "netSavedTokens": 4564,
+    "netSavingsRatio": 0.21526271106499387
   }
 }
 ```
 
-This is a 24.81% mechanical net reduction for this fixture. The project's 30% median net-savings target is not met by this single run and is not certified by this benchmark. Efficiency publication remains separate from the required quality certificate.
+This is a 21.53% mechanical net reduction for this fixture. The project's 30% median net-savings target is not met by this single run and is not certified by this benchmark. Efficiency publication remains separate from the required quality certificate.

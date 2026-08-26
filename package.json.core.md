@@ -2,7 +2,7 @@
 source: "package.json"
 core_kind: "code_project_core"
 file_type: "json"
-generated: "2026-08-24T15:04:04"
+generated: "2026-08-26T16:09:16"
 tags:
   - core-file
   - code-project-core
@@ -15,7 +15,7 @@ tags:
 - Folder index: [[资料索引|资料索引]]
 - Core kind: `code_project_core`
 - Size: 2.03 KB
-- Modified: 2026-08-24T15:03:53
+- Modified: 2026-08-26T16:08:52
 
 ## Summary
 - JSON object with 18 top-level keys.
@@ -43,7 +43,7 @@ tags:
 ```json
 {
   "name": "vcp-context-projection",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Proof-checked, non-destructive context projection for tool-using agents.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",

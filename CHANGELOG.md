@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## Unreleased
+## 0.1.1 - Unreleased
 
 - Added a verified five-minute Quickstart with exact directive retention and reversible Artifact recovery.
 - Added a reproducible coding-agent mechanical benchmark with complete token-cost accounting and explicit quality disclaimers.

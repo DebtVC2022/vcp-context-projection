@@ -2,7 +2,7 @@
 source: "test/networkless.test.ts"
 core_kind: "code_project_core"
 file_type: "ts"
-generated: "2026-08-22T11:49:12"
+generated: "2026-08-26T16:09:16"
 tags:
   - core-file
   - code-project-core
@@ -14,13 +14,12 @@ tags:
 - Source file: [[test/networkless.test.ts|networkless.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 4.60 KB
-- Modified: 2026-08-22T11:45:18
+- Size: 5.16 KB
+- Modified: 2026-08-24T15:18:15
 
 ## Summary
-- TS sample: 134 lines, 4708 chars.
-- Opening: import assert from "node:assert/strict";
-- Keywords: const, node, fetch, https, example, invalid, content, assert, test, scanNetworkCapabilities
+- Verifies that the release gate covers `src`, `examples`, and `benchmarks`.
+- Preserves adversarial network, runtime-discovery, parser and dependency checks while allowing the audited CLI entrypoint pattern.
 
 ## Related files
 - [[test/networkless.test.ts.core|networkless.test.ts.core.md]] - same folder
@@ -42,9 +41,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  RELEASE_EXECUTABLE_ROOTS,
   scanNetworkCapabilities,
   type ScannableSource,
 } from "../scripts/networkless-scanner.ts";
+
+test("release gate covers every shipped executable source root", () => {
+  assert.deepEqual(RELEASE_EXECUTABLE_ROOTS, [
+    "src",
+    "examples",
+    "benchmarks",
+  ]);
+});
 
 test("scanner accepts local-only Node capabilities and ignores comments or strings", () => {
   const files: ScannableSource[] = [

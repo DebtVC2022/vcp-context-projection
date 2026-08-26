@@ -2,9 +2,34 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  RELEASE_EXECUTABLE_ROOTS,
   scanNetworkCapabilities,
   type ScannableSource,
 } from "../scripts/networkless-scanner.ts";
+
+test("release gate covers every shipped executable source root", () => {
+  assert.deepEqual(RELEASE_EXECUTABLE_ROOTS, [
+    "src",
+    "examples",
+    "benchmarks",
+  ]);
+
+  const violations = scanNetworkCapabilities(
+    [
+      {
+        path: "examples/entrypoint.ts",
+        content: `
+          import { pathToFileURL } from "node:url";
+          const invokedPath = process.argv[1];
+          export const invokedUrl = invokedPath && pathToFileURL(invokedPath);
+        `,
+      },
+    ],
+    {},
+  );
+
+  assert.deepEqual(violations, []);
+});
 
 test("scanner accepts local-only Node capabilities and ignores comments or strings", () => {
   const files: ScannableSource[] = [

@@ -124,6 +124,7 @@ test("benchmark counts verification overhead without claiming quality", async ()
   const report = await runCodingAgentBenchmark();
   assert.equal(report.scope, "mechanical_only");
   assert.equal(report.qualityStatus, "not_evaluated");
+  assert.equal(report.accountingBasis.projectedResult, "canonical_context_envelope");
   assert.equal(report.directivePreserved, true);
   assert.equal(report.artifactRecovered, true);
   assert.ok(report.cost.verificationTokens > 0);
@@ -146,7 +147,7 @@ Expected: compilation fails because the benchmark module does not exist.
 
 - [x] **Step 3: Implement the benchmark**
 
-Use a coding-Agent trace containing an exact task directive, repository rule, repeated diagnostic evidence, unresolved implementation alternatives and a large build log. Use real R0 and R1 operators. Count the serialized manifest and safety case as verification tokens, count Artifact restoration bytes as restoration tokens, and call `netTokenSavings()` with every field populated.
+Use a coding-Agent trace containing an exact task directive, repository rule, repeated diagnostic evidence, unresolved implementation alternatives and a large build log. Use real R0 and R1 operators. Count the complete canonical `ContextEnvelope` as projected result, the serialized manifest and safety case as verification tokens, Artifact restoration bytes as restoration tokens, and call `netTokenSavings()` with every field populated.
 
 - [x] **Step 4: Run GREEN and capture reproducible output**
 

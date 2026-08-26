@@ -8,9 +8,20 @@ test("benchmark counts verification overhead without claiming quality", async ()
 
   assert.equal(report.scope, "mechanical_only");
   assert.equal(report.qualityStatus, "not_evaluated");
+  assert.equal(
+    report.accountingBasis.projectedResult,
+    "canonical_context_envelope",
+  );
   assert.equal(report.directivePreserved, true);
+  assert.equal(report.repositoryRulePreserved, true);
+  assert.equal(report.unresolvedConflictPreserved, true);
   assert.equal(report.artifactRecovered, true);
+  assert.equal(report.bindingsVerified, true);
+  assert.equal(report.finalVerdict, "commit_allowed");
   assert.ok(report.cost.verificationTokens > 0);
+  for (const value of Object.values(report.cost)) {
+    assert.equal(Number.isInteger(value) && value >= 0, true);
+  }
   assert.equal(
     report.measurement.totalProjectedCostTokens,
     report.cost.projectedResultTokens +
