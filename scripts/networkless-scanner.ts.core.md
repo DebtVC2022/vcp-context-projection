@@ -14,12 +14,13 @@ tags:
 - Source file: [[scripts/networkless-scanner.ts|networkless-scanner.ts]]
 - Folder index: [[scripts/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 6.60 KB
-- Modified: 2026-08-24T15:19:06
+- Size: 7.45 KB
+- Modified: 2026-08-26T16:23:17
 
 ## Summary
 - Defines the release executable roots and conservatively scans their TypeScript ASTs.
 - Permits only audited local modules and the narrow `process.argv` entrypoint access while keeping runtime module discovery forbidden.
+- Rejects dependencies, optional/peer dependencies and both bundled-dependency aliases while leaving development-only dependencies outside the runtime boundary.
 - Opening: import * as ts from "typescript-compiler-api";
 - Keywords: node, path, capability, detail, const, source, violations, specifier, string, undefined
 
@@ -44,6 +45,10 @@ export interface ScannableSource {
 
 export interface ScannablePackage {
   dependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  bundleDependencies?: readonly string[] | boolean;
+  bundledDependencies?: readonly string[] | boolean;
   devDependencies?: Record<string, string>;
 }
 

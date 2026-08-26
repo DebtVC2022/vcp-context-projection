@@ -7,6 +7,10 @@ export interface ScannableSource {
 
 export interface ScannablePackage {
   dependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  bundleDependencies?: readonly string[] | boolean;
+  bundledDependencies?: readonly string[] | boolean;
   devDependencies?: Record<string, string>;
 }
 
@@ -20,6 +24,17 @@ export const RELEASE_EXECUTABLE_ROOTS = [
   "src",
   "examples",
   "benchmarks",
+] as const;
+
+const RUNTIME_DEPENDENCY_FIELDS = [
+  "dependencies",
+  "optionalDependencies",
+  "peerDependencies",
+] as const;
+
+const BUNDLED_DEPENDENCY_FIELDS = [
+  "bundleDependencies",
+  "bundledDependencies",
 ] as const;
 
 const FORBIDDEN_MODULES = new Set([
@@ -258,12 +273,29 @@ export function scanNetworkCapabilities(
   manifest: ScannablePackage,
 ): NetworkCapabilityViolation[] {
   const violations = files.flatMap(scanSource);
-  for (const [name, version] of Object.entries(manifest.dependencies ?? {})) {
-    violations.push({
-      path: "package.json",
-      capability: "runtime-dependency",
-      detail: name + "@" + version,
-    });
+  for (const field of RUNTIME_DEPENDENCY_FIELDS) {
+    for (const [name, version] of Object.entries(manifest[field] ?? {})) {
+      violations.push({
+        path: "package.json",
+        capability: "runtime-dependency",
+        detail: field + ":" + name + "@" + version,
+      });
+    }
+  }
+  for (const field of BUNDLED_DEPENDENCY_FIELDS) {
+    const bundled = manifest[field];
+    const names = Array.isArray(bundled)
+      ? bundled
+      : bundled === true
+        ? ["*"]
+        : [];
+    for (const name of names) {
+      violations.push({
+        path: "package.json",
+        capability: "runtime-dependency",
+        detail: field + ":" + name,
+      });
+    }
   }
   const unique = new Map(
     violations.map((violation) => [

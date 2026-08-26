@@ -143,9 +143,13 @@ test("scanner permits only the audited local Node module allowlist", () => {
   );
 });
 
-test("runtime dependencies fail the zero-network release gate", () => {
+test("every npm runtime dependency field fails the zero-network release gate", () => {
   const violations = scanNetworkCapabilities([], {
     dependencies: { undici: "7.0.0" },
+    optionalDependencies: { ws: "8.18.0" },
+    peerDependencies: { openai: "5.0.0" },
+    bundleDependencies: true,
+    bundledDependencies: ["vendored-runtime"],
     devDependencies: { typescript: "7.0.2" },
   });
 
@@ -153,7 +157,27 @@ test("runtime dependencies fail the zero-network release gate", () => {
     {
       path: "package.json",
       capability: "runtime-dependency",
-      detail: "undici@7.0.0",
+      detail: "bundledDependencies:vendored-runtime",
+    },
+    {
+      path: "package.json",
+      capability: "runtime-dependency",
+      detail: "bundleDependencies:*",
+    },
+    {
+      path: "package.json",
+      capability: "runtime-dependency",
+      detail: "dependencies:undici@7.0.0",
+    },
+    {
+      path: "package.json",
+      capability: "runtime-dependency",
+      detail: "optionalDependencies:ws@8.18.0",
+    },
+    {
+      path: "package.json",
+      capability: "runtime-dependency",
+      detail: "peerDependencies:openai@5.0.0",
     },
   ]);
 });

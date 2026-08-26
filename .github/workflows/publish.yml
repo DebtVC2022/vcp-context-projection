@@ -79,8 +79,39 @@ jobs:
             throw new Error("Packed artifact is missing: " + missing.join(", "));
           }
           const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
-          if (Object.keys(packageJson.dependencies ?? {}).length !== 0) {
-            throw new Error("Runtime dependencies violate the release boundary.");
+          const runtimeDependencyFields = [
+            "dependencies",
+            "optionalDependencies",
+            "peerDependencies",
+          ];
+          const declaredRuntimeDependencies = runtimeDependencyFields.flatMap(
+            (field) =>
+              Object.keys(packageJson[field] ?? {}).map((name) => `${field}:${name}`),
+          );
+          const bundledDependencyFields = [
+            "bundleDependencies",
+            "bundledDependencies",
+          ];
+          const declaredBundledDependencies = bundledDependencyFields.flatMap(
+            (field) => {
+              const value = packageJson[field];
+              if (Array.isArray(value)) {
+                return value.map((name) => `${field}:${name}`);
+              }
+              return value === true ? [`${field}:*`] : [];
+            },
+          );
+          const packedBundledDependencies = report.bundled ?? [];
+          const runtimeDependencies = [
+            ...declaredRuntimeDependencies,
+            ...declaredBundledDependencies,
+            ...packedBundledDependencies.map((name) => `packed:${name}`),
+          ];
+          if (runtimeDependencies.length !== 0) {
+            throw new Error(
+              "Runtime dependencies violate the release boundary: " +
+                runtimeDependencies.join(", "),
+            );
           }
           appendFileSync(process.env.GITHUB_OUTPUT, `filename=${report.filename}\n`);
           console.log(`inspected-tarball=${report.filename} entries=${report.entryCount}`);

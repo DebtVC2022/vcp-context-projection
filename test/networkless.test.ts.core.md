@@ -14,12 +14,13 @@ tags:
 - Source file: [[test/networkless.test.ts|networkless.test.ts]]
 - Folder index: [[test/资料索引|资料索引]]
 - Core kind: `code_project_core`
-- Size: 5.16 KB
-- Modified: 2026-08-24T15:18:15
+- Size: 5.85 KB
+- Modified: 2026-08-26T16:26:10
 
 ## Summary
 - Verifies that the release gate covers `src`, `examples`, and `benchmarks`.
-- Preserves adversarial network, runtime-discovery, parser and dependency checks while allowing the audited CLI entrypoint pattern.
+- Preserves adversarial network, runtime-discovery and parser checks while allowing the audited CLI entrypoint pattern.
+- Proves that dependencies, optional/peer dependencies and bundled-dependency aliases all fail the zero-runtime-dependency boundary.
 
 ## Related files
 - [[test/networkless.test.ts.core|networkless.test.ts.core.md]] - same folder

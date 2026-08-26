@@ -15,6 +15,11 @@ test("release workflow publishes the inspected tarball for the exact version tag
   );
   assert.match(workflow, /npm pack --json --pack-destination \.release/);
   assert.match(workflow, /packed-import=ok/);
+  assert.match(workflow, /optionalDependencies/);
+  assert.match(workflow, /peerDependencies/);
+  assert.match(workflow, /bundleDependencies/);
+  assert.match(workflow, /bundledDependencies/);
+  assert.match(workflow, /report\.bundled/);
   assert.match(
     workflow,
     /npm publish "\.release\/\$\{\{ steps\.pack\.outputs\.filename \}\}"/,
