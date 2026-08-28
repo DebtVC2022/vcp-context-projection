@@ -1,0 +1,69 @@
+name: Benchmark case
+description: Contribute a reproducible, redistributable coding-Agent evaluation case.
+title: "[Benchmark]: "
+labels: ["benchmark"]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Scenario and failure mode
+      description: Describe the coding task, context growth pattern, and semantic risk under evaluation.
+    validations:
+      required: true
+  - type: input
+    id: combination
+    attributes:
+      label: Frozen runtime combination
+      description: Identify the model profile, tokenizer, tool protocol, PolicyPack, operators, and VCP commit.
+      placeholder: Model/profile, tokenizer version, tool protocol, PolicyPack hash, VCP SHA
+    validations:
+      required: true
+  - type: textarea
+    id: baseline
+    attributes:
+      label: Baseline artifacts
+      description: Provide a redistributable baseline input and its result, or stable links plus hashes.
+    validations:
+      required: true
+  - type: textarea
+    id: projected
+    attributes:
+      label: Projected artifacts
+      description: Provide the projected result, ContextEnvelope, CompactionManifest, ProjectionSafetyCase, and required receipts.
+    validations:
+      required: true
+  - type: textarea
+    id: accounting
+    attributes:
+      label: Complete token accounting
+      description: Include baseline result, projected result, compression execution, retrieval, restoration, and verification token counts.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and quality evidence
+      description: List each criterion, its host-validated evidence, and whether quality is certified, inconclusive, rejected, or not evaluated.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction commands
+      render: shell
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Rights and safety
+      options:
+        - label: I have the right to redistribute every submitted fixture and result under terms compatible with this repository.
+          required: true
+        - label: I removed secrets, personal data, customer data, and confidential code.
+          required: true
+        - label: I did not convert model self-evaluation into higher-grade evidence.
+          required: true
+        - label: I agree to follow the repository Code of Conduct.
+          required: true

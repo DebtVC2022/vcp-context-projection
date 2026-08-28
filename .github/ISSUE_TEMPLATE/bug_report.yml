@@ -1,0 +1,65 @@
+name: Bug report
+description: Report a reproducible defect in VCP's SDK, protocol, or release gates.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include secrets, customer data, or vulnerability details. Security issues must use the private path in SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: VCP version or commit
+      description: Give the npm version, Git tag, or full commit SHA.
+      placeholder: v0.1.0 or 0123456789abcdef...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Runtime and host
+      description: Include Node.js, operating system, and Agent framework or host version.
+      placeholder: Node 24.18.0, Windows 11, custom in-process host
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Provide the smallest safe fixture and exact commands that reproduce the problem.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed result
+      description: Include the exact error, verdict, or invariant that failed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: State the protocol or user-visible behavior you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Projection evidence
+      description: Attach or paste sanitized envelope, manifest, safety case, receipt, or audit evidence when relevant.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing issues for the same failure.
+          required: true
+        - label: I removed secrets, customer data, and vulnerability details.
+          required: true
+        - label: I agree to follow the repository Code of Conduct.
+          required: true

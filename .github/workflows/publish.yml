@@ -1,0 +1,131 @@
+name: Publish Package
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run check:networkless
+      - run: npm run quickstart
+      - run: npm run benchmark
+      - name: Validate release version and channel
+        id: release
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          EXPECTED_TAG="v${VERSION}"
+          if [[ "${RELEASE_TAG}" != "${EXPECTED_TAG}" ]]; then
+            echo "Release tag ${RELEASE_TAG} does not match package ${EXPECTED_TAG}." >&2
+            exit 1
+          fi
+          if [[ "${RELEASE_PRERELEASE}" == "true" ]]; then
+            if [[ "${VERSION}" != *-* ]]; then
+              echo "A prerelease GitHub release requires a prerelease semver." >&2
+              exit 1
+            fi
+            echo "npm_tag=next" >> "${GITHUB_OUTPUT}"
+          else
+            if [[ "${VERSION}" == *-* ]]; then
+              echo "A stable GitHub release cannot publish a prerelease semver." >&2
+              exit 1
+            fi
+            echo "npm_tag=latest" >> "${GITHUB_OUTPUT}"
+          fi
+      - name: Build and inspect exact package tarball
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir .release
+          npm pack --json --pack-destination .release > .release/pack.json
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from "node:fs";
+
+          const [report] = JSON.parse(readFileSync(".release/pack.json", "utf8"));
+          const paths = new Set(report.files.map((file) => file.path));
+          const required = [
+            "README.md",
+            "README.zh-CN.md",
+            "assets/social-preview.png",
+            "benchmarks/README.md",
+            "dist/benchmarks/coding-agent.js",
+            "dist/examples/quickstart.js",
+            "dist/src/index.js",
+            "LICENSE",
+          ];
+          const missing = required.filter((path) => !paths.has(path));
+          if (missing.length > 0) {
+            throw new Error("Packed artifact is missing: " + missing.join(", "));
+          }
+          const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
+          const runtimeDependencyFields = [
+            "dependencies",
+            "optionalDependencies",
+            "peerDependencies",
+          ];
+          const declaredRuntimeDependencies = runtimeDependencyFields.flatMap(
+            (field) =>
+              Object.keys(packageJson[field] ?? {}).map((name) => `${field}:${name}`),
+          );
+          const bundledDependencyFields = [
+            "bundleDependencies",
+            "bundledDependencies",
+          ];
+          const declaredBundledDependencies = bundledDependencyFields.flatMap(
+            (field) => {
+              const value = packageJson[field];
+              if (Array.isArray(value)) {
+                return value.map((name) => `${field}:${name}`);
+              }
+              return value === true ? [`${field}:*`] : [];
+            },
+          );
+          const packedBundledDependencies = report.bundled ?? [];
+          const runtimeDependencies = [
+            ...declaredRuntimeDependencies,
+            ...declaredBundledDependencies,
+            ...packedBundledDependencies.map((name) => `packed:${name}`),
+          ];
+          if (runtimeDependencies.length !== 0) {
+            throw new Error(
+              "Runtime dependencies violate the release boundary: " +
+                runtimeDependencies.join(", "),
+            );
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `filename=${report.filename}\n`);
+          console.log(`inspected-tarball=${report.filename} entries=${report.entryCount}`);
+          NODE
+      - name: Smoke-test the exact package tarball
+        shell: bash
+        env:
+          TARBALL: ${{ github.workspace }}/.release/${{ steps.pack.outputs.filename }}
+        run: |
+          set -euo pipefail
+          mkdir -p .release/consumer
+          cd .release/consumer
+          npm init -y >/dev/null
+          npm install --ignore-scripts "${TARBALL}" >/dev/null
+          node --input-type=module -e 'const sdk = await import("vcp-context-projection"); if (typeof sdk.ProjectionTransaction !== "function") process.exit(1); console.log("packed-import=ok")'
+      - name: Publish inspected tarball through OIDC
+        run: npm publish ".release/${{ steps.pack.outputs.filename }}" --tag "${{ steps.release.outputs.npm_tag }}" --access public
